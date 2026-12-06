@@ -11,6 +11,7 @@
     "dev": "tsc --watch",
     "test": "vitest",
     "test:ci": "vitest run",
+    "test:live": "npm run build && node dist/live/index.js",
     "lint": "eslint src --max-warnings 0",
     "format": "prettier --write 'src/**/*.ts'"
   },

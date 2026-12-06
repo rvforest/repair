@@ -419,6 +419,25 @@ npm run build
 npm test
 ```
 
+### Live model evaluation
+
+Run `npm run test:live` to opt in before releasing prompt, schema, model, or provider changes. Install the project dependencies and use Node.js 22.13 or newer. Select `openai`, `anthropic`, `google`, `openrouter`, or `local` with `REPAIR_PROVIDER`. Set `REPAIR_MODEL` to override the provider default. Remote providers use `REPAIR_API_KEY` from the environment. Inject it through your usual secret manager. The local provider requires a model name and a running OpenAI-compatible server, with `REPAIR_LOCAL_URL` defaulting to `http://localhost:11434/v1`.
+
+```bash
+REPAIR_PROVIDER=openai npm run test:live
+REPAIR_PROVIDER=local REPAIR_MODEL=your-local-model npm run test:live
+```
+
+Each run uses fresh temporary configuration, state, and cache directories and bypasses the response cache. The suite sends synthetic failures for a command typo, an ambiguous service error, and a configuration failure involving a secret-bearing variable name. The CLI smoke case feeds synthetic stderr to the capture command and checks the fix displayed by `repair --no-cache`. Suggested commands are never executed.
+
+A run sends up to four requests, with no retries or redirects. Each request asks for at most 1,000 completion tokens and can read up to 64 KiB of response data. Cases have a 20-second deadline within an 80-second suite budget. The run stops at 8,000 cumulative reported tokens when usage is available. The token total is checked after each response, so a request can cross the threshold before the harness stops. Estimate cost using the selected model's input and output rates. For example, 4,000 input tokens and 4,000 output tokens cost about $0.021 at GPT-5.4 mini's listed standard rates. [OpenAI model pricing](https://developers.openai.com/api/docs/models/gpt-5.4-mini)
+
+The report includes the configured provider, effective model, prompt version, per-case latency and token counts when available, and a pass/fail summary. It retains failed check descriptions and HTTP status categories while omitting prompts, model output, provider error bodies, and credentials. Assertion failures, provider errors, infrastructure errors, and budget failures all return a nonzero exit status. Redirect the report to a file if you need to compare runs.
+
+To add a case, edit `src/live/cases.ts`. Give it a stable ID, a synthetic request, and checks for the lane or behavior that should hold. A `structured` case checks the parsed `AnalysisResponse`. A `cli` case checks the rendered output. Prefer checks for flags, arguments, and observable behavior over exact prose. To keep the four-request budget when adding cases, replace an existing case or rotate fixtures through the suite. Use mocked responses in `src/live/*.test.ts` to exercise new checks offline.
+
+Pull-request CI runs the offline tests. To run live evaluations in GitHub Actions, create a separate protected `workflow_dispatch` or scheduled workflow on the trusted default branch. Use a protected environment with restricted branches, any required reviewers, and a provider key scoped to the evaluation with a spending limit. Install dependencies before exposing the key, and inject `REPAIR_API_KEY` only into the step that runs `npm run test:live` with a fixed provider and model. Set a short job timeout and a concurrency limit to bound overlapping runs. Retain the sanitized job log for comparison.
+
 ### Linting
 
 ```bash

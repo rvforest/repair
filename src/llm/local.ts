@@ -1,9 +1,9 @@
-import fetch from 'node-fetch';
 import { AnalysisRequest, AnalysisResponse } from '../types';
-import { LLMProvider } from './base';
+import { AnalysisOptions, ChatCompletionUsage, LLMProvider, MAX_ANALYSIS_COMPLETION_TOKENS, reportTokenUsage } from './base';
 import { buildAnalysisPrompt, parseAnalysisResponse } from './prompt';
 
 interface OpenAICompatibleChatResponse {
+  usage?: ChatCompletionUsage;
   choices: Array<{
     message?: {
       content?: string;
@@ -12,10 +12,10 @@ interface OpenAICompatibleChatResponse {
 }
 
 export class LocalProvider extends LLMProvider {
-  private defaultModel = 'llama2';
+  protected readonly defaultModel = 'llama2';
 
-  async analyze(request: AnalysisRequest): Promise<AnalysisResponse> {
-    const model = this.model || this.defaultModel;
+  async analyze(request: AnalysisRequest, options?: AnalysisOptions): Promise<AnalysisResponse> {
+    const model = this.modelName;
 
     if (!this.baseURL) {
       throw new Error('Base URL is required for local model provider');
@@ -25,7 +25,7 @@ export class LocalProvider extends LLMProvider {
     const prompt = buildAnalysisPrompt(request);
 
     // Use OpenAI-compatible API format (works with Ollama, LM Studio, etc.)
-    const response = await fetch(`${baseURL}/chat/completions`, {
+    const response = await this.request(`${baseURL}/chat/completions`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -43,21 +43,22 @@ export class LocalProvider extends LLMProvider {
           },
         ],
         temperature: 0.3,
-        max_tokens: 1000,
+        max_tokens: MAX_ANALYSIS_COMPLETION_TOKENS,
       }),
-    });
+    }, options);
 
     if (!response.ok) {
       throw this.buildHttpError('Local model', response.status, response.statusText);
     }
 
     const data = (await response.json()) as OpenAICompatibleChatResponse;
+    reportTokenUsage(options, data.usage?.prompt_tokens, data.usage?.completion_tokens, data.usage?.total_tokens);
     const content = data.choices[0]?.message?.content;
 
-    if (!content) {
+    if (!content && !options?.requireStructuredResponse) {
       throw new Error('No response from local model');
     }
 
-    return parseAnalysisResponse(content);
+    return parseAnalysisResponse(content ?? '', options?.requireStructuredResponse);
   }
 }
