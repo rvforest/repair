@@ -482,7 +482,7 @@ export class CredentialResolver implements CredentialResolverLike {
     private readonly env: NodeJS.ProcessEnv = process.env,
   ) {}
 
-  async resolve(provider: LLMProvider): Promise<ResolvedCredential | null> {
+  async resolve(provider: LLMProvider, options: { environmentOnly?: boolean } = {}): Promise<ResolvedCredential | null> {
     if (provider === 'local') {
       return null;
     }
@@ -490,6 +490,10 @@ export class CredentialResolver implements CredentialResolverLike {
     const envValue = this.env.REPAIR_API_KEY;
     if (envValue && envValue.trim()) {
       return { source: 'env', value: envValue };
+    }
+
+    if (options.environmentOnly) {
+      throw new CredentialError('missing', 'Set REPAIR_API_KEY for non-interactive use.');
     }
 
     try {

@@ -1,23 +1,23 @@
-import fetch from 'node-fetch';
 import { AnalysisRequest, AnalysisResponse } from '../types';
-import { LLMProvider } from './base';
+import { AnalysisOptions, LLMProvider, MAX_ANALYSIS_COMPLETION_TOKENS, reportTokenUsage } from './base';
 import { buildAnalysisPrompt, parseAnalysisResponse } from './prompt';
 
 interface AnthropicMessageResponse {
+  usage?: { input_tokens?: number; output_tokens?: number };
   content: Array<{
     text?: string;
   }>;
 }
 
 export class AnthropicProvider extends LLMProvider {
-  private defaultModel = 'claude-haiku-4-5-20251001';
+  protected readonly defaultModel = 'claude-haiku-4-5-20251001';
 
-  async analyze(request: AnalysisRequest): Promise<AnalysisResponse> {
-    const model = this.model || this.defaultModel;
+  async analyze(request: AnalysisRequest, options?: AnalysisOptions): Promise<AnalysisResponse> {
+    const model = this.modelName;
     const baseURL = this.resolveBaseURL('https://api.anthropic.com/v1');
     const prompt = buildAnalysisPrompt(request);
 
-    const response = await fetch(`${baseURL}/messages`, {
+    const response = await this.request(`${baseURL}/messages`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -26,7 +26,7 @@ export class AnthropicProvider extends LLMProvider {
       },
       body: JSON.stringify({
         model,
-        max_tokens: 1000,
+        max_tokens: MAX_ANALYSIS_COMPLETION_TOKENS,
         system: prompt.system,
         messages: [
           {
@@ -35,19 +35,20 @@ export class AnthropicProvider extends LLMProvider {
           },
         ],
       }),
-    });
+    }, options);
 
     if (!response.ok) {
       throw this.buildHttpError('Anthropic', response.status, response.statusText);
     }
 
     const data = (await response.json()) as AnthropicMessageResponse;
+    reportTokenUsage(options, data.usage?.input_tokens, data.usage?.output_tokens);
     const content = data.content[0]?.text;
 
-    if (!content) {
+    if (!content && !options?.requireStructuredResponse) {
       throw new Error('No response from Anthropic');
     }
 
-    return parseAnalysisResponse(content);
+    return parseAnalysisResponse(content ?? '', options?.requireStructuredResponse);
   }
 }
