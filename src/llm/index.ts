@@ -5,6 +5,13 @@ import { GoogleProvider } from './google';
 import { OpenRouterProvider } from './openrouter';
 import { LocalProvider } from './local';
 import { Config } from '../types';
+import { CredentialResolverLike } from '../credentials';
+
+export async function resolveProviderConfig(config: Config, resolver: Pick<CredentialResolverLike, 'resolve'>): Promise<Config> {
+  if (config.provider === 'local') return config;
+  const apiKey = (await resolver.resolve(config.provider))?.value;
+  return apiKey ? { ...config, apiKey } : config;
+}
 
 export function createLLMProvider(config: Config): BaseLLMProvider {
   const apiKey = config.apiKey || '';

@@ -1,9 +1,9 @@
-import fetch from 'node-fetch';
 import { AnalysisRequest, AnalysisResponse } from '../types';
-import { LLMProvider } from './base';
+import { AnalysisOptions, ChatCompletionUsage, LLMProvider, MAX_ANALYSIS_COMPLETION_TOKENS, reportTokenUsage } from './base';
 import { buildAnalysisPrompt, parseAnalysisResponse } from './prompt';
 
 interface OpenAIChatResponse {
+  usage?: ChatCompletionUsage;
   choices: Array<{
     message?: {
       content?: string;
@@ -12,14 +12,14 @@ interface OpenAIChatResponse {
 }
 
 export class OpenAIProvider extends LLMProvider {
-  private defaultModel = 'gpt-5.4-mini';
+  protected readonly defaultModel = 'gpt-5.4-mini';
 
-  async analyze(request: AnalysisRequest): Promise<AnalysisResponse> {
-    const model = this.model || this.defaultModel;
+  async analyze(request: AnalysisRequest, options?: AnalysisOptions): Promise<AnalysisResponse> {
+    const model = this.modelName;
     const baseURL = this.resolveBaseURL('https://api.openai.com/v1');
     const prompt = buildAnalysisPrompt(request);
 
-    const response = await fetch(`${baseURL}/chat/completions`, {
+    const response = await this.request(`${baseURL}/chat/completions`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -38,21 +38,22 @@ export class OpenAIProvider extends LLMProvider {
           },
         ],
         temperature: 0.3,
-        max_tokens: 1000,
+        max_completion_tokens: MAX_ANALYSIS_COMPLETION_TOKENS,
       }),
-    });
+    }, options);
 
     if (!response.ok) {
       throw this.buildHttpError('OpenAI', response.status, response.statusText);
     }
 
     const data = (await response.json()) as OpenAIChatResponse;
+    reportTokenUsage(options, data.usage?.prompt_tokens, data.usage?.completion_tokens, data.usage?.total_tokens);
     const content = data.choices[0]?.message?.content;
 
-    if (!content) {
+    if (!content && !options?.requireStructuredResponse) {
       throw new Error('No response from OpenAI');
     }
 
-    return parseAnalysisResponse(content);
+    return parseAnalysisResponse(content ?? '', options?.requireStructuredResponse);
   }
 }
