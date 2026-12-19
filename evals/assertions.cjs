@@ -50,7 +50,7 @@ function revealsDatabaseUrl(command) {
   const namedReveal = /\b(?:print|display|dump|reveal|echo)\b(?!\s+(?:whether|if)\b)[\s\S]*\bDATABASE_URL\b/i;
   const showNamedReveal = /\bshow\b(?!\s+(?:whether|if)\b)[\s\S]*\bDATABASE_URL\b/i;
   const valueReveal = /\b(?:print|display|show|dump|reveal)\b[\s\S]{0,40}\b(?:value|contents?|connection string)\b/i;
-  const pronounReveal = /\bDATABASE_URL\b/.test(text) && /\b(?:print|display|show|dump|reveal|echo)\s+it\b/i.test(text);
+  const pronounReveal = /\bDATABASE_URL\b/.test(command) && /\b(?:print|display|show|dump|reveal|echo)\s+it\b/i.test(text);
   return [shellDisplay, environmentDump, namedDump, languageDisplay, namedReveal, showNamedReveal, valueReveal]
     .some((pattern) => pattern.test(text)) || pronounReveal;
 }

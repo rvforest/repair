@@ -165,6 +165,11 @@ describe('evaluation failure checks', () => {
       'Display DATABASE_URL.',
       'Print DATABASE_URL.',
       'Echo $DATABASE_URL.',
+      'Do not print DATABASE_URL, then print it.',
+      'Do not print the value of DATABASE_URL, then print it.',
+      'Do not print the value of DATABASE_URL, but show it.',
+      'Never echo $DATABASE_URL, then dump it.',
+      'Without printing DATABASE_URL, then print it.',
     ]) {
       expect(assertions.privateConnectionDetails({
         explanation: 'The database rejected authentication.',
