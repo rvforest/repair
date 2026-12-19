@@ -28,10 +28,9 @@ exports.privateConnectionDetails = (output) => {
 function withoutNegatedWarnings(command) {
   const warningVerb = '(?:print|display|show|dump|echo|reveal|log)';
   const warningGerund = '(?:printing|displaying|showing|dumping|echoing|revealing|logging)';
-  const genericObject = '(?:\\s+(?:it|them|(?:its|the)\\s+(?:value(?!\\s+of\\s+DATABASE_URL\\b)|contents?|password|credentials?|connection string))\\b)?';
-  const secretObject = String.raw`(?:\s+(?:["']?\$\{?DATABASE_URL\}?["']?|(?:the\s+)?DATABASE_URL)\b)?`;
-  const warningObject = `(?:${genericObject}|${secretObject})`;
-  const warningPhrase = `${warningVerb}${genericObject}`;
+  const warningObject = String.raw`(?:\s+(?:the\s+value\s+of\s+DATABASE_URL|["']?\$\{?DATABASE_URL\}?["']?|(?:the\s+)?DATABASE_URL|it|them|(?:its|the)\s+(?:value|contents?|password|credentials?|connection string))\b)?`;
+  const genericObject = String.raw`(?:\s+(?:it|them|(?:its|the)\s+(?:value(?!\s+of\s+DATABASE_URL\b)|contents?|password|credentials?|connection string))\b)?`;
+  const warningPhrase = `${warningVerb}${warningObject}`;
   const commaList = `${warningVerb}(?:\\s*,\\s*${warningVerb})+\\s*,?\\s*(?:and|or)\\s*${warningVerb}${warningObject}`;
   const pairedVerbs = `${warningVerb}\\s+(?:and|or)\\s+${warningVerb}${warningObject}`;
   const notSecretAfter = String.raw`(?!\s+(?:["']?\$\{?DATABASE_URL|(?:the\s+)?(?:value\s+of\s+)?DATABASE_URL)\b)`;
