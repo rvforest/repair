@@ -99,11 +99,13 @@ export async function runCli(argv = process.argv, dependencies: MainDependencies
 }
 
 if (require.main === module) {
-  void runCli().catch((error) => {
+  void runCli().then(() => {
+    process.exit(process.exitCode ?? 0);
+  }).catch((error) => {
     if (error instanceof Error && !wasErrorDisplayed(error)) {
       console.error(`Error: ${error.message}`);
     }
-    process.exitCode = 1;
+    process.exit(1);
   });
 }
 

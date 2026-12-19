@@ -1,5 +1,5 @@
 import { AnalysisRequest, AnalysisResponse } from '../types';
-import { AnalysisOptions, ChatCompletionUsage, LLMProvider, MAX_ANALYSIS_COMPLETION_TOKENS, reportTokenUsage } from './base';
+import { AnalysisOptions, ChatCompletionUsage, LLMProvider, MAX_ANALYSIS_COMPLETION_TOKENS, readProviderErrorDetail, reportTokenUsage } from './base';
 import { buildAnalysisPrompt, parseAnalysisResponse } from './prompt';
 
 interface OpenAIChatResponse {
@@ -43,7 +43,7 @@ export class OpenAIProvider extends LLMProvider {
     }, options);
 
     if (!response.ok) {
-      throw this.buildHttpError('OpenAI', response.status, response.statusText);
+      throw this.buildHttpError('OpenAI', response.status, response.statusText, await readProviderErrorDetail(response));
     }
 
     const data = (await response.json()) as OpenAIChatResponse;

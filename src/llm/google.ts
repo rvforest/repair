@@ -1,5 +1,5 @@
 import { AnalysisRequest, AnalysisResponse } from '../types';
-import { AnalysisOptions, LLMProvider, MAX_ANALYSIS_COMPLETION_TOKENS, reportTokenUsage } from './base';
+import { AnalysisOptions, LLMProvider, MAX_ANALYSIS_COMPLETION_TOKENS, readProviderErrorDetail, reportTokenUsage } from './base';
 import { buildAnalysisPrompt, parseAnalysisResponse } from './prompt';
 
 interface GoogleGenerateContentResponse {
@@ -54,7 +54,7 @@ export class GoogleProvider extends LLMProvider {
     );
 
     if (!response.ok) {
-      throw this.buildHttpError('Google', response.status, response.statusText);
+      throw this.buildHttpError('Google', response.status, response.statusText, await readProviderErrorDetail(response));
     }
 
     const data = (await response.json()) as GoogleGenerateContentResponse;

@@ -78,9 +78,31 @@ describe('bounded provider analysis', () => {
       choices: [{ message: { content: malformed } }],
     })));
     const client = createLLMProvider({ provider: 'openai', apiKey: 'fixture-key' });
-    await expect(client.analyze(request, { requireStructuredResponse: true })).rejects.toBeInstanceOf(AnalysisResponseSchemaError);
+    const beforeRequest = vi.fn();
+    await expect(client.analyze(request, { requireStructuredResponse: true, beforeRequest }))
+      .rejects.toBeInstanceOf(AnalysisResponseSchemaError);
+    expect(mockedFetch).toHaveBeenCalledOnce();
+    expect(beforeRequest).toHaveBeenCalledOnce();
+    mockedFetch.mockClear();
     await expect(client.analyze(request)).resolves.toMatchObject({ explanation: expect.any(String) });
   });
+
+  it.each<LLMProvider>(['openai', 'openrouter', 'local', 'anthropic', 'google'])(
+    'consumes a %s HTTP 429 body and fails after one request',
+    async (provider) => {
+      const errorResponse = new Response('rate limited', { status: 429, statusText: 'Too Many Requests' });
+      mockedFetch.mockResolvedValueOnce(errorResponse);
+      vi.stubEnv('REPAIR_LOCAL_URL', 'http://localhost:11434/v1');
+      const client = createLLMProvider({ provider, model: 'fixture-model', apiKey: 'fixture-key' });
+      const beforeRequest = vi.fn();
+
+      await expect(client.analyze(request, { requireStructuredResponse: true, beforeRequest }))
+        .rejects.toMatchObject({ name: 'ProviderHttpError', status: 429, kind: 'rate-limit' });
+      expect(mockedFetch).toHaveBeenCalledOnce();
+      expect(beforeRequest).toHaveBeenCalledOnce();
+      expect(errorResponse.bodyUsed).toBe(true);
+    },
+  );
 
   it('keeps the CLI smoke analysis on the capture, provider, and display path with the cache bypassed', async () => {
     const directory = mkdtempSync(join(tmpdir(), 'repair-live-test-'));

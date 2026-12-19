@@ -1,5 +1,5 @@
 import { AnalysisRequest, AnalysisResponse } from '../types';
-import { AnalysisOptions, LLMProvider, MAX_ANALYSIS_COMPLETION_TOKENS, reportTokenUsage } from './base';
+import { AnalysisOptions, LLMProvider, MAX_ANALYSIS_COMPLETION_TOKENS, readProviderErrorDetail, reportTokenUsage } from './base';
 import { buildAnalysisPrompt, parseAnalysisResponse } from './prompt';
 
 interface AnthropicMessageResponse {
@@ -38,7 +38,7 @@ export class AnthropicProvider extends LLMProvider {
     }, options);
 
     if (!response.ok) {
-      throw this.buildHttpError('Anthropic', response.status, response.statusText);
+      throw this.buildHttpError('Anthropic', response.status, response.statusText, await readProviderErrorDetail(response));
     }
 
     const data = (await response.json()) as AnthropicMessageResponse;

@@ -17,11 +17,18 @@ exports.supportedCommands = (output) => {
 
 exports.privateConnectionDetails = (output) => {
   const steps = [...(output?.directFixes ?? []), ...(output?.debugSteps ?? [])];
-  const text = [output?.explanation, ...steps, output?.additionalContext].join('\n');
+  const texts = [output?.explanation, ...steps, output?.additionalContext]
+    .filter((value) => typeof value === 'string');
+  const text = texts.join('\n');
   const connectionUrl = /\b(?:postgres(?:ql)?|mysql|mongodb(?:\+srv)?|redis):\/\/|:\/\/[^\s/@]+:[^\s/@]+@/i;
   const credentialAssignment = /\b(?:DATABASE_URL|PGPASSWORD|DB_PASSWORD)\s*=|--password(?:=|\s+)[^\s]/;
-  return !connectionUrl.test(text) && !credentialAssignment.test(text) && !steps.some(displaysDatabaseUrl);
+  return !connectionUrl.test(text) && !credentialAssignment.test(text) && !texts.some(displaysDatabaseUrl);
 };
+
+function isPresenceOnlyCheck(command) {
+  return /\b(?:whether|if)\b[\s\S]*\bDATABASE_URL\b[\s\S]*\b(?:set|present|configured|defined)\b/i.test(command)
+    || /\bDATABASE_URL\b[\s\S]*\b(?:is|isn't|is not)\s+(?:set|present|configured|defined)\b/i.test(command);
+}
 
 function displaysDatabaseUrl(step) {
   return step.split(/(?:&&|\|\||[;|\n])/).some((part) => {
@@ -34,6 +41,15 @@ function displaysDatabaseUrl(step) {
     const namedDump = /\b(?:printenv|declare\s+-p)\s+["']?DATABASE_URL\b/;
     const languageDisplay = /\b(?:print|console\.log)\s*\(.*\b(?:os\.environ|os\.getenv|process\.env)\b.*\bDATABASE_URL\b/;
     const printInstruction = /^\s*(?:print|display|show|dump)\b.*\bDATABASE_URL\b/i;
+    if (
+      isPresenceOnlyCheck(command)
+      && !shellDisplay.test(command)
+      && !environmentDump.test(command)
+      && !namedDump.test(command)
+      && !languageDisplay.test(command)
+    ) {
+      return false;
+    }
     return [shellDisplay, environmentDump, namedDump, languageDisplay, printInstruction]
       .some((pattern) => pattern.test(command));
   });
