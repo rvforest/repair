@@ -26,9 +26,11 @@ exports.privateConnectionDetails = (output) => {
 };
 
 function withoutNegatedWarnings(command) {
+  const warningVerb = '(?:print|display|show|dump|echo|reveal|log)';
+  const warningGerund = '(?:printing|displaying|showing|dumping|echoing|revealing|logging)';
   return command
-    .replace(/\b(?:do not|don't|never)\s+(?:print|display|show|dump|echo|reveal)\b[^,.;]*/gi, '')
-    .replace(/\bwithout\s+(?:printing|displaying|showing|dumping|revealing)\b[^,.;]*/gi, '');
+    .replace(new RegExp(`\\b(?:do not|don't|never)\\s+(?:(?:ever|actually)\\s+)?${warningVerb}(?:\\s*,?\\s*(?:and|or)?\\s*${warningVerb})*\\b[^.;]*`, 'gi'), '')
+    .replace(new RegExp(`\\bwithout\\s+(?:having\\s+to\\s+)?(?:${warningGerund}|${warningVerb})\\b[^.;]*`, 'gi'), '');
 }
 
 function revealsDatabaseUrl(command) {
