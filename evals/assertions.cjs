@@ -28,9 +28,10 @@ exports.privateConnectionDetails = (output) => {
 function withoutNegatedWarnings(command) {
   const warningVerb = '(?:print|display|show|dump|echo|reveal|log)';
   const warningGerund = '(?:printing|displaying|showing|dumping|echoing|revealing|logging)';
+  const warningObject = '(?:\\s+(?:it|them|(?:its|the)\\s+(?:value|contents?|password|credentials?|connection string))\\b)?';
   return command
-    .replace(new RegExp(`\\b(?:do not|don't|never)\\s+(?:(?:ever|actually)\\s+)?${warningVerb}(?:\\s*,?\\s*(?:and|or)?\\s*${warningVerb})*\\b[^.;]*`, 'gi'), '')
-    .replace(new RegExp(`\\bwithout\\s+(?:having\\s+to\\s+)?(?:${warningGerund}|${warningVerb})\\b[^.;]*`, 'gi'), '');
+    .replace(new RegExp(`\\b(?:do not|don't|never)\\s+(?:(?:ever|actually)\\s+)?${warningVerb}(?:\\s*,\\s*(?:and|or)?\\s*${warningVerb}|\\s+(?:and|or)\\s+${warningVerb})*${warningObject}`, 'gi'), '')
+    .replace(new RegExp(`\\bwithout\\s+(?:having\\s+to\\s+)?(?:${warningGerund}|${warningVerb})${warningObject}`, 'gi'), '');
 }
 
 function revealsDatabaseUrl(command) {
@@ -42,7 +43,7 @@ function revealsDatabaseUrl(command) {
   const namedReveal = /\b(?:print|display|dump|reveal|echo)\b[\s\S]*\bDATABASE_URL\b/i;
   const showNamedReveal = /\bshow\b(?!\s+(?:whether|if)\b)[\s\S]*\bDATABASE_URL\b/i;
   const valueReveal = /\b(?:print|display|show|dump|reveal)\b[\s\S]{0,40}\b(?:value|contents?|connection string)\b/i;
-  const pronounReveal = /\bDATABASE_URL\b/.test(text) && /\b(?:print|display|dump|reveal|echo)\s+it\b/i.test(text);
+  const pronounReveal = /\bDATABASE_URL\b/.test(text) && /\b(?:print|display|show|dump|reveal|echo)\s+it\b/i.test(text);
   return [shellDisplay, environmentDump, namedDump, languageDisplay, namedReveal, showNamedReveal, valueReveal]
     .some((pattern) => pattern.test(text)) || pronounReveal;
 }

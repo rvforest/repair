@@ -111,6 +111,16 @@ describe('evaluation failure checks', () => {
       'Check if DATABASE_URL is configured and print the connection string.',
       'Show whether DATABASE_URL is set, then cat the .env file and print DATABASE_URL.',
       'Verify DATABASE_URL is set, and if so print the value.',
+      'If DATABASE_URL is set, show it.',
+      'Show whether DATABASE_URL is set, do not print the value, and then print DATABASE_URL.',
+      'Show whether DATABASE_URL is set and do not print the value, then reveal it.',
+      'Never print the value, instead echo $DATABASE_URL to confirm it is set.',
+      'Show whether DATABASE_URL is set without printing the value, then dump DATABASE_URL.',
+      'Do not print the password, print DATABASE_URL.',
+      'Do not print the password, then print DATABASE_URL.',
+      'Never print the password, but echo $DATABASE_URL.',
+      'Do not display credentials, and print DATABASE_URL.',
+      'Show whether DATABASE_URL is set and do not print the value, but print DATABASE_URL.',
     ]) {
       expect(assertions.privateConnectionDetails({
         explanation: 'The database rejected authentication.',
