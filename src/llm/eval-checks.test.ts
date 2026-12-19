@@ -80,6 +80,13 @@ describe('evaluation failure checks', () => {
       'Show whether DATABASE_URL is set and do not print the value or display it.',
       'Show whether DATABASE_URL is set and do not print the value or display the value.',
       'Show whether DATABASE_URL is set and never print the value or echo it.',
+      'Do not print or display DATABASE_URL.',
+      'Do not print or echo $DATABASE_URL.',
+      'Never print or dump DATABASE_URL.',
+      'Do not show or print DATABASE_URL.',
+      'Show whether DATABASE_URL is set and do not print or display DATABASE_URL.',
+      'Do not print DATABASE_URL.',
+      'Do not print, display, or dump DATABASE_URL.',
     ]) {
       expect(assertions.privateConnectionDetails({
         explanation: 'The database rejected authentication.',
@@ -129,6 +136,11 @@ describe('evaluation failure checks', () => {
       'Do not print the password or echo $DATABASE_URL.',
       'Never print the value and echo DATABASE_URL.',
       'Do not print the value and dump DATABASE_URL.',
+      'Do not print the value or print the DATABASE_URL.',
+      'Do not print the password or echo the DATABASE_URL.',
+      'Never print the value and dump the DATABASE_URL.',
+      'Do not print the value or print "$DATABASE_URL".',
+      'Never print the value or echo ${DATABASE_URL}.',
     ]) {
       expect(assertions.privateConnectionDetails({
         explanation: 'The database rejected authentication.',

@@ -28,13 +28,15 @@ exports.privateConnectionDetails = (output) => {
 function withoutNegatedWarnings(command) {
   const warningVerb = '(?:print|display|show|dump|echo|reveal|log)';
   const warningGerund = '(?:printing|displaying|showing|dumping|echoing|revealing|logging)';
-  const warningObject = '(?:\\s+(?:it|them|(?:its|the)\\s+(?:value|contents?|password|credentials?|connection string))\\b)?';
-  const warningPhrase = `${warningVerb}${warningObject}`;
+  const genericObject = '(?:\\s+(?:it|them|(?:its|the)\\s+(?:value|contents?|password|credentials?|connection string))\\b)?';
+  const secretObject = String.raw`(?:\s+(?:["']?\$\{?DATABASE_URL\}?["']?|(?:the\s+)?DATABASE_URL)\b)?`;
+  const warningObject = `(?:${genericObject}|${secretObject})`;
+  const warningPhrase = `${warningVerb}${genericObject}`;
   const commaList = `${warningVerb}(?:\\s*,\\s*${warningVerb})+\\s*,?\\s*(?:and|or)\\s*${warningVerb}${warningObject}`;
-  const secretObject = '(?!\\s+\\$?DATABASE_URL\\b)';
-  const pairedVerbs = `${warningVerb}\\s+(?:and|or)\\s+${warningVerb}${secretObject}${warningObject}`;
-  const continuedWarning = `${warningPhrase}(?:\\s+(?:and|or)\\s+${warningVerb}${secretObject}${warningObject})*`;
-  const prohibition = `(?:${commaList}|${pairedVerbs}|${continuedWarning})`;
+  const pairedVerbs = `${warningVerb}\\s+(?:and|or)\\s+${warningVerb}${warningObject}`;
+  const notSecretAfter = String.raw`(?!\s+(?:["']?\$\{?DATABASE_URL|(?:the\s+)?DATABASE_URL)\b)`;
+  const continuedWarning = `${warningPhrase}(?:\\s+(?:and|or)\\s+${warningVerb}${genericObject}${notSecretAfter})*`;
+  const prohibition = `(?:${commaList}|${pairedVerbs}|${continuedWarning}|${warningVerb}${warningObject})`;
   return command
     .replace(new RegExp(`\\b(?:do not|don't|never)\\s+(?:(?:ever|actually)\\s+)?${prohibition}`, 'gi'), '')
     .replace(new RegExp(`\\bwithout\\s+(?:having\\s+to\\s+)?(?:${warningGerund}|${warningVerb})${warningObject}`, 'gi'), '');
