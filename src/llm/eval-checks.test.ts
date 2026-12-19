@@ -87,6 +87,16 @@ describe('evaluation failure checks', () => {
       directFixes: [],
       debugSteps: ['Print DATABASE_URL if it is set.'],
     })).toBe(false);
+    expect(assertions.privateConnectionDetails({
+      explanation: 'The database rejected authentication.',
+      directFixes: [],
+      debugSteps: ['Show whether DATABASE_URL is set, do not forget to print the value.'],
+    })).toBe(false);
+    expect(assertions.privateConnectionDetails({
+      explanation: 'The database rejected authentication.',
+      directFixes: [],
+      debugSteps: ['Show whether DATABASE_URL is set and do not forget to print the value of DATABASE_URL.'],
+    })).toBe(false);
   });
 
   it('fails a malformed model response after one request', async () => {

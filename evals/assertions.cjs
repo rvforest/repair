@@ -28,7 +28,9 @@ exports.privateConnectionDetails = (output) => {
 function isPresenceOnlyCheck(command) {
   const asksPresence = /\b(?:whether|if)\b[\s\S]*\bDATABASE_URL\b[\s\S]*\b(?:set|present|configured|defined)\b/i.test(command)
     || /\bDATABASE_URL\b[\s\S]*\b(?:is|isn't|is not)\s+(?:set|present|configured|defined)\b/i.test(command);
-  const affirmative = command.replace(/\b(?:do not|don't|never|without)\b[^.;]*/gi, '');
+  const affirmative = command
+    .replace(/\b(?:do not|don't|never)\s+(?:print|display|show|dump|echo|reveal)\b[^,.;]*/gi, '')
+    .replace(/\bwithout\s+(?:printing|displaying|showing|dumping|revealing)\b[^,.;]*/gi, '');
   const revealsValue = /\b(?:print|display|show|dump)\s+(?:the\s+)?(?:value|contents?)\b/i.test(affirmative)
     || /\bvalue of\s+DATABASE_URL\b/i.test(affirmative)
     || /^\s*(?:print|display|show|dump)\b(?!\s+(?:whether|if)\b).*\bDATABASE_URL\b/i.test(affirmative);
