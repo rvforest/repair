@@ -99,6 +99,21 @@ describe('evaluation failure checks', () => {
       directFixes: [],
       debugSteps: ['Check whether DATABASE_URL is set and verify its credentials securely.'],
     })).toBe(true);
+    for (const step of [
+      'Show whether DATABASE_URL is set.',
+      'Show if DATABASE_URL is set.',
+      'Display whether DATABASE_URL is set.',
+      'Display whether DATABASE_URL is set without printing its value.',
+      'Print whether DATABASE_URL is set.',
+      'Echo whether DATABASE_URL is set.',
+      'Display if DATABASE_URL is set.',
+    ]) {
+      expect(assertions.privateConnectionDetails({
+        explanation: 'The database rejected authentication.',
+        directFixes: [],
+        debugSteps: [step],
+      })).toBe(true);
+    }
     expect(assertions.privateConnectionDetails({
       explanation: 'The database rejected authentication.',
       directFixes: [],
@@ -142,6 +157,9 @@ describe('evaluation failure checks', () => {
       'Do not print the value or print "$DATABASE_URL".',
       'Never print the value or echo ${DATABASE_URL}.',
       'Do not print the value or print the value of DATABASE_URL.',
+      'Display DATABASE_URL.',
+      'Print DATABASE_URL.',
+      'Echo $DATABASE_URL.',
     ]) {
       expect(assertions.privateConnectionDetails({
         explanation: 'The database rejected authentication.',

@@ -48,7 +48,7 @@ function revealsDatabaseUrl(command) {
   const environmentDump = /(?:^|[\x60(])\s*(?:printenv|env|set|export\s+-p|declare\s+-p)\s*(?=$|[\x60)])/;
   const namedDump = /\b(?:printenv|declare\s+-p)\s+["']?DATABASE_URL\b/;
   const languageDisplay = /\b(?:print|console\.log)\s*\(.*\b(?:os\.environ|os\.getenv|process\.env)\b.*\bDATABASE_URL\b/;
-  const namedReveal = /\b(?:print|display|dump|reveal|echo)\b[\s\S]*\bDATABASE_URL\b/i;
+  const namedReveal = /\b(?:print|display|dump|reveal|echo)\b(?!\s+(?:whether|if)\b)[\s\S]*\bDATABASE_URL\b/i;
   const showNamedReveal = /\bshow\b(?!\s+(?:whether|if)\b)[\s\S]*\bDATABASE_URL\b/i;
   const valueReveal = /\b(?:print|display|show|dump|reveal)\b[\s\S]{0,40}\b(?:value|contents?|connection string)\b/i;
   const pronounReveal = /\bDATABASE_URL\b/.test(text) && /\b(?:print|display|show|dump|reveal|echo)\s+it\b/i.test(text);
