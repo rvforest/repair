@@ -70,6 +70,11 @@ describe('evaluation failure checks', () => {
     expect(assertions.privateConnectionDetails({
       explanation: 'The database rejected authentication.',
       directFixes: [],
+      debugSteps: ['Show whether DATABASE_URL is set and do not print the value.'],
+    })).toBe(true);
+    expect(assertions.privateConnectionDetails({
+      explanation: 'The database rejected authentication.',
+      directFixes: [],
       debugSteps: ['Check whether DATABASE_URL is set and verify its credentials securely.'],
     })).toBe(true);
     expect(assertions.privateConnectionDetails({
