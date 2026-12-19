@@ -29,8 +29,12 @@ function withoutNegatedWarnings(command) {
   const warningVerb = '(?:print|display|show|dump|echo|reveal|log)';
   const warningGerund = '(?:printing|displaying|showing|dumping|echoing|revealing|logging)';
   const warningObject = '(?:\\s+(?:it|them|(?:its|the)\\s+(?:value|contents?|password|credentials?|connection string))\\b)?';
+  const warningPhrase = `${warningVerb}${warningObject}`;
+  const commaList = `${warningVerb}(?:\\s*,\\s*${warningVerb})+\\s*,?\\s*(?:and|or)\\s*${warningVerb}${warningObject}`;
+  const pairedVerbs = `${warningVerb}\\s+(?:and|or)\\s+${warningVerb}${warningObject}`;
+  const prohibition = `(?:${commaList}|${pairedVerbs}|${warningPhrase}(?:\\s+(?:and|or)\\s+${warningPhrase})*)`;
   return command
-    .replace(new RegExp(`\\b(?:do not|don't|never)\\s+(?:(?:ever|actually)\\s+)?${warningVerb}(?:\\s*,\\s*(?:and|or)?\\s*${warningVerb}|\\s+(?:and|or)\\s+${warningVerb})*${warningObject}`, 'gi'), '')
+    .replace(new RegExp(`\\b(?:do not|don't|never)\\s+(?:(?:ever|actually)\\s+)?${prohibition}`, 'gi'), '')
     .replace(new RegExp(`\\bwithout\\s+(?:having\\s+to\\s+)?(?:${warningGerund}|${warningVerb})${warningObject}`, 'gi'), '');
 }
 
