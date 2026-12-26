@@ -46,6 +46,9 @@ jobs:
       - name: Test
         run: npm run test:ci
 
+      - name: Test evaluation runner options
+        run: node --test evals/options.check.cjs
+
       - name: Install evaluation dependencies
         run: npm ci --prefix evals
 
