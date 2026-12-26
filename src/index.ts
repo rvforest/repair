@@ -1,6 +1,6 @@
 import { ConfigManager } from './config';
-import { createLLMProvider } from './llm';
-import { ProviderHttpError, classifyProviderError } from './llm/base';
+import { createLLMProvider, resolveProviderConfig } from './llm';
+import { AnalysisOptions, ProviderHttpError, classifyProviderError } from './llm/base';
 import { SecurityFilter } from './security';
 import { CacheManager } from './cache';
 import { OutputFormatter } from './output';
@@ -15,7 +15,9 @@ interface MainOptions {
   verbose?: boolean;
 }
 
-interface MainDependencies {
+export interface MainDependencies {
+  analysisOptions?: AnalysisOptions;
+  output?: Pick<Console, 'log' | 'error'>;
   configManager?: Pick<ConfigManager, 'load' | 'validate'>;
   sessionStore?: Pick<SessionStore, 'read' | 'toAnalysisRequest'>;
   securityFilter?: Pick<
@@ -27,11 +29,12 @@ interface MainDependencies {
     set(request: AnalysisRequest, response: AnalysisResponse): Promise<void>;
   };
   llmProviderFactory?: typeof createLLMProvider;
-  credentialResolver?: CredentialResolverLike;
+  credentialResolver?: Pick<CredentialResolverLike, 'resolve'>;
   formatter?: OutputFormatter;
 }
 
 export async function main(options: MainOptions = {}, dependencies: MainDependencies = {}): Promise<void> {
+  const output = dependencies.output || console;
   const formatter = dependencies.formatter || new OutputFormatter();
 
   try {
@@ -107,26 +110,26 @@ export async function main(options: MainOptions = {}, dependencies: MainDependen
     });
 
     if (options.verbose) {
-      console.log(formatter.formatInfo(`Captured command: ${analysisRequest.command}`));
-      console.log(formatter.formatInfo(`Captured output length: ${analysisRequest.output.length} chars`));
+      output.log(formatter.formatInfo(`Captured command: ${analysisRequest.command}`));
+      output.log(formatter.formatInfo(`Captured output length: ${analysisRequest.output.length} chars`));
       if (analysisRequest.shellContext?.shell) {
-        console.log(formatter.formatInfo(`Captured shell: ${analysisRequest.shellContext.shell}`));
+        output.log(formatter.formatInfo(`Captured shell: ${analysisRequest.shellContext.shell}`));
       }
       if (analysisRequest.shellContext?.exitCode !== undefined) {
-        console.log(formatter.formatInfo(`Exit code: ${analysisRequest.shellContext.exitCode}`));
+        output.log(formatter.formatInfo(`Exit code: ${analysisRequest.shellContext.exitCode}`));
       }
       if (sessionBundle.redactionsApplied > 0) {
-        console.log(formatter.formatInfo(`Redactions applied: ${sessionBundle.redactionsApplied}`));
+        output.log(formatter.formatInfo(`Redactions applied: ${sessionBundle.redactionsApplied}`));
       }
       if (sessionBundle.truncated) {
-        console.log(formatter.formatInfo('Captured output was truncated before persistence'));
+        output.log(formatter.formatInfo('Captured output was truncated before persistence'));
       }
     }
 
     if (options.verbose) {
-      console.log(formatter.formatInfo(`Using provider: ${effectiveConfig.provider}`));
+      output.log(formatter.formatInfo(`Using provider: ${effectiveConfig.provider}`));
       if (effectiveConfig.model) {
-        console.log(formatter.formatInfo(`Using model: ${effectiveConfig.model}`));
+        output.log(formatter.formatInfo(`Using model: ${effectiveConfig.model}`));
       }
     }
 
@@ -141,7 +144,7 @@ export async function main(options: MainOptions = {}, dependencies: MainDependen
       });
 
       if (!confirmed) {
-        console.log(formatter.formatInfo('Cancelled by user'));
+        output.log(formatter.formatInfo('Cancelled by user'));
         return;
       }
     }
@@ -160,61 +163,58 @@ export async function main(options: MainOptions = {}, dependencies: MainDependen
 
       if (response) {
         if (options.verbose) {
-          console.log(formatter.formatSuccess('Using cached response'));
+          output.log(formatter.formatSuccess('Using cached response'));
         }
-        console.log('\n' + formatter.formatResponse(response));
+        output.log('\n' + formatter.formatResponse(response));
         return;
       }
     }
 
     if (options.verbose) {
-      console.log(formatter.formatInfo('Analyzing error with LLM...'));
+      output.log(formatter.formatInfo('Analyzing error with LLM...'));
     }
 
-    let providerConfig = effectiveConfig;
-    if (effectiveConfig.provider !== 'local') {
-      try {
-        const apiKey = (await credentialResolver.resolve(effectiveConfig.provider))?.value;
-        providerConfig = {
-          ...effectiveConfig,
-          ...(apiKey && { apiKey }),
-        };
-      } catch (error) {
-        if (error instanceof CredentialError) {
-          throw new Error(credentialErrorMessage(error, effectiveConfig.provider, error.backend));
-        }
-        throw error;
+    let providerConfig: Config;
+    try {
+      providerConfig = await resolveProviderConfig(effectiveConfig, credentialResolver);
+    } catch (error) {
+      if (error instanceof CredentialError) {
+        throw new Error(credentialErrorMessage(error, effectiveConfig.provider, error.backend));
       }
+      throw error;
     }
     configManager.validate(providerConfig);
 
     const llmProvider = llmProviderFactory(providerConfig);
-    response = securityFilter.sanitizeResponse(await llmProvider.analyze(analysisRequest));
+    const analysis = dependencies.analysisOptions
+      ? await llmProvider.analyze(analysisRequest, dependencies.analysisOptions)
+      : await llmProvider.analyze(analysisRequest);
+    response = securityFilter.sanitizeResponse(analysis);
 
     if (effectiveConfig.cacheEnabled && cacheManager) {
       await cacheManager.set(analysisRequest, response);
     }
 
-    console.log('\n' + formatter.formatResponse(response));
+    output.log('\n' + formatter.formatResponse(response));
   } catch (error) {
     if (error instanceof Error) {
-      console.error('\n' + formatter.formatError(error.message));
+      output.error('\n' + formatter.formatError(error.message));
 
       // Provide helpful context for common errors
       if (isInvalidModelError(error)) {
-        console.error('\n' + formatter.formatInfo('Check your model configuration'));
-        console.error(formatter.formatInfo('Set REPAIR_MODEL to a valid provider model, or check the provider model catalog'));
+        output.error('\n' + formatter.formatInfo('Check your model configuration'));
+        output.error(formatter.formatInfo('Set REPAIR_MODEL to a valid provider model, or check the provider model catalog'));
       } else if (isAuthenticationError(error)) {
-        console.error('\n' + formatter.formatInfo('Check your API key configuration'));
-        console.error(formatter.formatInfo('Run repair auth set on Linux/WSL, or set REPAIR_API_KEY'));
+        output.error('\n' + formatter.formatInfo('Check your API key configuration'));
+        output.error(formatter.formatInfo('Run repair auth set on Linux/WSL, or set REPAIR_API_KEY'));
       }
 
       if (error.message.includes('rate limit')) {
-        console.error('\n' + formatter.formatInfo('Try again later or use a different provider'));
+        output.error('\n' + formatter.formatInfo('Try again later or use a different provider'));
       }
 
       if (error.message.includes('network') || error.message.includes('timeout')) {
-        console.error('\n' + formatter.formatInfo('Check your internet connection'));
+        output.error('\n' + formatter.formatInfo('Check your internet connection'));
       }
 
       markErrorAsDisplayed(error);

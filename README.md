@@ -419,6 +419,30 @@ npm run build
 npm test
 ```
 
+### Promptfoo evaluations
+
+The pinned Promptfoo version supports Node.js `^22.22.2`, `^24.15.0`, or `>=26`. CI uses Node 24. Install the app and evaluation dependencies, then run the same credential-free check as pull-request CI.
+
+```bash
+npm ci
+npm ci --prefix evals
+npm run test:evals
+```
+
+The fixture run validates the Promptfoo config and runs all cases through Repair's provider code against a local HTTP fixture server. The cases check analysis of a Git typo, an ambiguous failure, and a database authentication error, plus the CLI's capture-to-display path. Fixture commands are passed as text and never executed.
+
+Use `npm run test:live` to evaluate a real model before shipping prompt or provider changes. Select `openai` (the default), `anthropic`, `google`, `openrouter`, or `local` with `REPAIR_PROVIDER`. Set `REPAIR_MODEL` to override the provider default. Inject `REPAIR_API_KEY` through your secret manager for remote providers. The local provider requires a model name and an OpenAI-compatible server, with `REPAIR_LOCAL_URL` defaulting to `http://localhost:11434/v1`.
+
+```bash
+REPAIR_PROVIDER=openai npm run test:live
+REPAIR_PROVIDER=local REPAIR_MODEL=your-local-model npm run test:live
+npm run test:live -- --filter-pattern git-command-typo --output /tmp/repair-eval.json
+```
+
+Promptfoo requires every case to pass. Each case sends one request at most, with a 20-second timeout, a 64 KiB response limit, and a requested cap of 1,000 completion tokens. Runs use temporary storage, bypass the response caches, and disable result sharing. Use `--output` to save detailed results locally, including model responses and reported token usage when available.
+
+Add synthetic requests and expected behaviors to [evals/cases.yaml](evals/cases.yaml), then add the corresponding response to [evals/fixtures.cjs](evals/fixtures.cjs). Prefer schema checks and assertions about commands, flags, or remediation lanes over exact prose. Run the fixture suite first, then check the affected cases against the intended model.
+
 ### Linting
 
 ```bash

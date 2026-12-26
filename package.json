@@ -11,6 +11,8 @@
     "dev": "tsc --watch",
     "test": "vitest",
     "test:ci": "vitest run",
+    "test:evals": "npm run build && node evals/run.cjs fixture",
+    "test:live": "npm run build && node evals/run.cjs live",
     "lint": "eslint src --max-warnings 0",
     "format": "prettier --write 'src/**/*.ts'"
   },
