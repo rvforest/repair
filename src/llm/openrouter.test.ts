@@ -14,7 +14,7 @@ describe('OpenRouterProvider', () => {
     mockedFetch.mockReset();
   });
 
-  it('uses the current OpenRouter Claude Haiku default model', async () => {
+  it('uses the OpenRouter GPT-6 Luna default model', async () => {
     mockedFetch.mockResolvedValue({
       ok: true,
       json: vi.fn().mockResolvedValue({
@@ -40,7 +40,7 @@ describe('OpenRouterProvider', () => {
     });
 
     const requestBody = JSON.parse(String(mockedFetch.mock.calls[0][1]?.body)) as { model: string };
-    expect(requestBody.model).toBe('anthropic/claude-haiku-4.5');
+    expect(requestBody.model).toBe('openai/gpt-6-luna');
   });
 
   it('preserves sanitized bounded invalid-model provider details', async () => {

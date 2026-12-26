@@ -19,7 +19,7 @@ interface GoogleGenerateContentResponse {
 }
 
 export class GoogleProvider extends LLMProvider {
-  protected readonly defaultModel = 'gemini-2.5-flash-lite';
+  protected readonly defaultModel = 'gemini-helium';
 
   async analyze(request: AnalysisRequest, options?: AnalysisOptions): Promise<AnalysisResponse> {
     const model = this.modelName;

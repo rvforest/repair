@@ -5,12 +5,13 @@ import { buildAnalysisPrompt, parseAnalysisResponse } from './prompt';
 interface AnthropicMessageResponse {
   usage?: { input_tokens?: number; output_tokens?: number };
   content: Array<{
+    type?: string;
     text?: string;
   }>;
 }
 
 export class AnthropicProvider extends LLMProvider {
-  protected readonly defaultModel = 'claude-haiku-4-5-20251001';
+  protected readonly defaultModel = 'claude-haiku-5-5';
 
   async analyze(request: AnalysisRequest, options?: AnalysisOptions): Promise<AnalysisResponse> {
     const model = this.modelName;
@@ -43,7 +44,7 @@ export class AnthropicProvider extends LLMProvider {
 
     const data = (await response.json()) as AnthropicMessageResponse;
     reportTokenUsage(options, data.usage?.input_tokens, data.usage?.output_tokens);
-    const content = data.content[0]?.text;
+    const content = data.content.find((block) => block.type === 'text' || (block.type === undefined && typeof block.text === 'string'))?.text;
 
     if (!content && !options?.requireStructuredResponse) {
       throw new Error('No response from Anthropic');

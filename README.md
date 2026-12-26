@@ -139,40 +139,40 @@ can be added through the platform store factory.
 ```bash
 export REPAIR_PROVIDER=openai
 export REPAIR_API_KEY=sk-...
-export REPAIR_MODEL=gpt-5.4-mini  # optional
+export REPAIR_MODEL=gpt-6-luna  # optional
 ```
 
-Default model: `gpt-5.4-mini`
+Default model: `gpt-6-luna`
 
 ### Anthropic (Claude)
 
 ```bash
 export REPAIR_PROVIDER=anthropic
 export REPAIR_API_KEY=sk-ant-...
-export REPAIR_MODEL=claude-haiku-4-5-20251001  # optional
+export REPAIR_MODEL=claude-haiku-5-5  # optional
 ```
 
-Default model: `claude-haiku-4-5-20251001`
+Default model: `claude-haiku-5-5`
 
 ### Google (Gemini)
 
 ```bash
 export REPAIR_PROVIDER=google
 export REPAIR_API_KEY=AIza...
-export REPAIR_MODEL=gemini-2.5-flash-lite  # optional
+export REPAIR_MODEL=gemini-helium  # optional
 ```
 
-Default model: `gemini-2.5-flash-lite`
+Default model: `gemini-helium`
 
 ### OpenRouter
 
 ```bash
 export REPAIR_PROVIDER=openrouter
 export REPAIR_API_KEY=sk-or-...
-export REPAIR_MODEL=anthropic/claude-haiku-4.5  # optional
+export REPAIR_MODEL=openai/gpt-6-luna  # optional
 ```
 
-Default model: `anthropic/claude-haiku-4.5`
+Default model: `openai/gpt-6-luna`
 
 ### Local Models (Ollama, LM Studio)
 
