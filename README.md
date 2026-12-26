@@ -159,10 +159,10 @@ Default model: `claude-haiku-5-5`
 ```bash
 export REPAIR_PROVIDER=google
 export REPAIR_API_KEY=AIza...
-export REPAIR_MODEL=gemini-2.5-flash-lite  # optional
+export REPAIR_MODEL=gemini-helium  # optional
 ```
 
-Default model: `gemini-2.5-flash-lite`
+Default model: `gemini-helium`
 
 ### OpenRouter
 
