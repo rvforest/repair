@@ -439,7 +439,9 @@ REPAIR_PROVIDER=local REPAIR_MODEL=your-local-model npm run test:live
 npm run test:live -- --filter-pattern git-command-typo --output /tmp/repair-eval.json
 ```
 
-Promptfoo requires every case to pass. Each case sends one request at most, with a 20-second timeout, a 64 KiB response limit, and a requested cap of 1,000 completion tokens. Runs use temporary storage, bypass the response caches, and disable result sharing. Use `--output` to save detailed results locally, including model responses and reported token usage when available.
+Promptfoo requires every case to pass. Each case sends one request at most, with a 20-second timeout, a 64 KiB response limit, and a requested cap of 1,000 completion tokens. By default, runs use temporary storage, bypass the response caches, and disable result sharing. Use `--output` to save detailed results locally, including model responses and reported token usage when available.
+
+To compare local live runs, run `npm run test:live -- --save` twice, then open `./evals/node_modules/.bin/promptfoo view` and select both runs for comparison. Saved runs include failed checks and may retain sensitive model responses on disk. Use the same `PROMPTFOO_CONFIG_DIR` for both commands if you override it. Put `--save` first, before any Promptfoo options; it can be combined with `--output` but not `--no-write`. Fixture runs and CI reject `--save`.
 
 Add synthetic requests and expected behaviors to [evals/cases.yaml](evals/cases.yaml), then add the corresponding response to [evals/fixtures.cjs](evals/fixtures.cjs). Prefer schema checks and assertions about commands, flags, or remediation lanes over exact prose. Run the fixture suite first, then check the affected cases against the intended model.
 
