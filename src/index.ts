@@ -1,5 +1,6 @@
 import { ConfigManager } from './config';
 import { createLLMProvider, resolveProviderConfig } from './llm';
+import { requireLocalModel } from './llm/local';
 import { AnalysisOptions, ProviderHttpError, classifyProviderError } from './llm/base';
 import { SecurityFilter } from './security';
 import { CacheManager } from './cache';
@@ -96,6 +97,7 @@ export async function main(options: MainOptions = {}, dependencies: MainDependen
     };
 
     configManager.validate(effectiveConfig, { requireApiKey: false });
+    if (effectiveConfig.provider === 'local') requireLocalModel(effectiveConfig.model);
 
     let analysisRequest: AnalysisRequest = {
       ...sessionStore.toAnalysisRequest(sessionBundle, effectiveConfig.includeCwd === true),
