@@ -27,8 +27,13 @@ function promptfoo(args, env) {
 }
 
 async function main() {
-  const [mode, ...args] = process.argv.slice(2);
+  const [mode, ...options] = process.argv.slice(2);
   if (mode !== 'fixture' && mode !== 'live') throw new Error('Expected fixture or live mode');
+  const save = options.includes('--save');
+  const args = options.filter((arg) => arg !== '--save');
+  if (save && (mode !== 'live' || process.env.CI)) {
+    throw new Error('--save is only available for live runs outside CI');
+  }
   if (!existsSync(packageDir)) throw new Error('Install Promptfoo with npm ci --prefix evals');
 
   const directory = mkdtempSync(join(tmpdir(), 'repair-evals-'));
@@ -39,7 +44,7 @@ async function main() {
       XDG_CONFIG_HOME: join(directory, 'config'),
       XDG_STATE_HOME: join(directory, 'state'),
       XDG_CACHE_HOME: join(directory, 'cache'),
-      PROMPTFOO_CONFIG_DIR: join(directory, 'promptfoo'),
+      ...(!save && { PROMPTFOO_CONFIG_DIR: join(directory, 'promptfoo') }),
       PROMPTFOO_DISABLE_TELEMETRY: '1',
       PROMPTFOO_DISABLE_UPDATE: '1',
       PROMPTFOO_PASS_RATE_THRESHOLD: '100',
@@ -56,7 +61,8 @@ async function main() {
 
     return await promptfoo([
       'eval', '-c', configPath, '--max-concurrency', '1', '--no-cache', '--no-share',
-      '--no-progress-bar', '--no-table', '--no-write', '--safe-mode', ...args,
+      '--no-progress-bar', '--no-table', '--safe-mode', ...args,
+      ...(save ? [] : ['--no-write']),
     ], env);
   } finally {
     if (server) {
