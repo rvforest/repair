@@ -67,8 +67,8 @@ export class LocalProvider extends LLMProvider {
   }
 }
 
-export function requireLocalModel(model?: string): string {
-  if (!model?.trim()) {
+export function requireLocalModel(model: unknown): string {
+  if (typeof model !== 'string' || !model.trim()) {
     throw new Error('Choose an installed local model with REPAIR_MODEL (for example, REPAIR_MODEL=llama2), or set model in the Repair config file.');
   }
   return model.trim();
