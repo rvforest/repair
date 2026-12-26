@@ -149,10 +149,10 @@ Default model: `gpt-5.4-mini`
 ```bash
 export REPAIR_PROVIDER=anthropic
 export REPAIR_API_KEY=sk-ant-...
-export REPAIR_MODEL=claude-haiku-4-5-20251001  # optional
+export REPAIR_MODEL=claude-haiku-5-5  # optional
 ```
 
-Default model: `claude-haiku-4-5-20251001`
+Default model: `claude-haiku-5-5`
 
 ### Google (Gemini)
 
@@ -169,10 +169,10 @@ Default model: `gemini-2.5-flash-lite`
 ```bash
 export REPAIR_PROVIDER=openrouter
 export REPAIR_API_KEY=sk-or-...
-export REPAIR_MODEL=anthropic/claude-haiku-4.5  # optional
+export REPAIR_MODEL=openai/gpt-6-luna  # optional
 ```
 
-Default model: `anthropic/claude-haiku-4.5`
+Default model: `openai/gpt-6-luna`
 
 ### Local Models (Ollama, LM Studio)
 

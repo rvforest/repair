@@ -12,7 +12,7 @@ interface OpenRouterChatResponse {
 }
 
 export class OpenRouterProvider extends LLMProvider {
-  protected readonly defaultModel = 'anthropic/claude-haiku-4.5';
+  protected readonly defaultModel = 'openai/gpt-6-luna';
 
   async analyze(request: AnalysisRequest, options?: AnalysisOptions): Promise<AnalysisResponse> {
     const model = this.modelName;
