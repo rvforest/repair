@@ -12,7 +12,7 @@ interface OpenAIChatResponse {
 }
 
 export class OpenAIProvider extends LLMProvider {
-  protected readonly defaultModel = 'gpt-5.4-mini';
+  protected readonly defaultModel = 'gpt-6-luna';
 
   async analyze(request: AnalysisRequest, options?: AnalysisOptions): Promise<AnalysisResponse> {
     const model = this.modelName;
@@ -38,6 +38,7 @@ export class OpenAIProvider extends LLMProvider {
           },
         ],
         temperature: 0.3,
+        ...(model === 'gpt-6-luna' && { reasoning_effort: 'none' }),
         max_completion_tokens: MAX_ANALYSIS_COMPLETION_TOKENS,
       }),
     }, options);

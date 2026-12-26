@@ -139,10 +139,10 @@ can be added through the platform store factory.
 ```bash
 export REPAIR_PROVIDER=openai
 export REPAIR_API_KEY=sk-...
-export REPAIR_MODEL=gpt-5.4-mini  # optional
+export REPAIR_MODEL=gpt-6-luna  # optional
 ```
 
-Default model: `gpt-5.4-mini`
+Default model: `gpt-6-luna`
 
 ### Anthropic (Claude)
 
