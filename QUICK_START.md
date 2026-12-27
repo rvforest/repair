@@ -83,9 +83,11 @@ export REPAIR_API_KEY=sk-or-your-openrouter-key-here
 
 ```bash
 export REPAIR_PROVIDER=local
-export REPAIR_MODEL=llama2
+export REPAIR_MODEL=your-installed-model
 export REPAIR_LOCAL_URL=http://localhost:11434/v1
 ```
+
+Set the model to one installed on your local server. To use Llama 2, set `REPAIR_MODEL=llama2`.
 
 Optional hardening flags:
 

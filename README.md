@@ -82,7 +82,7 @@ repAIr can be configured via environment variables or a config file at `~/.confi
 - `REPAIR_API_KEY` - API key override for CI/non-interactive use; takes precedence over `pass`
 - `REPAIR_PROVIDER` - LLM provider to use (default: `openai`)
   - Options: `openai`, `anthropic`, `google`, `openrouter`, `local`
-- `REPAIR_MODEL` - Specific model to use (optional, uses provider defaults)
+- `REPAIR_MODEL` - Specific model to use (required for local models; hosted providers have defaults)
 - `REPAIR_LOCAL_URL` - Base URL for local model API (default: `http://localhost:11434/v1`)
 - `REPAIR_INCLUDE_CWD` - Include sanitized cwd in outbound requests when explicitly set to `true`
 - `REPAIR_MAX_CAPTURE_BYTES` - Maximum bytes ingested from shell capture stdin (default: `65536`)
@@ -178,11 +178,11 @@ Default model: `openai/gpt-6-luna`
 
 ```bash
 export REPAIR_PROVIDER=local
-export REPAIR_MODEL=llama2
+export REPAIR_MODEL=your-installed-model
 export REPAIR_LOCAL_URL=http://localhost:11434/v1
 ```
 
-Note: Local models require an OpenAI-compatible API endpoint.
+Choose a model installed on your local server. There is no local model default; to continue using Llama 2, set `REPAIR_MODEL=llama2`. Local models require an OpenAI-compatible API endpoint. You can also set `model` in the config file.
 
 ## CLI Options
 

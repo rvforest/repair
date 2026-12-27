@@ -12,7 +12,11 @@ interface OpenAICompatibleChatResponse {
 }
 
 export class LocalProvider extends LLMProvider {
-  protected readonly defaultModel = 'llama2';
+  protected readonly defaultModel = '';
+
+  get modelName(): string {
+    return requireLocalModel(this.model);
+  }
 
   async analyze(request: AnalysisRequest, options?: AnalysisOptions): Promise<AnalysisResponse> {
     const model = this.modelName;
@@ -61,4 +65,11 @@ export class LocalProvider extends LLMProvider {
 
     return parseAnalysisResponse(content ?? '', options?.requireStructuredResponse);
   }
+}
+
+export function requireLocalModel(model: unknown): string {
+  if (typeof model !== 'string' || !model.trim()) {
+    throw new Error('Choose an installed local model with REPAIR_MODEL (for example, REPAIR_MODEL=llama2), or set model in the Repair config file.');
+  }
+  return model.trim();
 }
