@@ -80,3 +80,31 @@ jobs:
 
       - name: Smoke-test CLI
         run: node dist/cli.js --help
+
+  native-credentials:
+    name: Native credentials (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy:
+      matrix:
+        os: [macos-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Set up temporary macOS keychain
+        if: runner.os == 'macOS'
+        run: |
+          security create-keychain -p repair-ci "$RUNNER_TEMP/repair.keychain-db"
+          security unlock-keychain -p repair-ci "$RUNNER_TEMP/repair.keychain-db"
+          security default-keychain -s "$RUNNER_TEMP/repair.keychain-db"
+          security list-keychains -d user -s "$RUNNER_TEMP/repair.keychain-db"
+      - name: Test native credential storage
+        run: npx vitest run src/credentials/native.test.ts
+        env:
+          REPAIR_NATIVE_CI: '1'

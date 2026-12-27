@@ -11,6 +11,7 @@ import {
   maskCredential,
   PassCredentialStore,
   PassCredentialStoreOptions,
+  NativeCredentialStore,
 } from './index';
 
 const testBackend = {
@@ -343,19 +344,10 @@ describe('CredentialResolver', () => {
     expect(store.exists).toHaveBeenCalledWith('anthropic');
   });
 
-  it('selects pass only for Linux and explicit unavailable stores elsewhere', async () => {
+  it('selects the platform credential store', () => {
     expect(createCredentialStore({ platform: 'linux' })).toBeInstanceOf(PassCredentialStore);
-
-    const macStore = createCredentialStore({ platform: 'darwin' });
-    expect(macStore.backend.displayName).toBe('macOS Keychain');
-    await expect(macStore.preflight()).rejects.toMatchObject({
-      code: 'backend-unavailable',
-    });
-
-    const windowsStore = createCredentialStore({ platform: 'win32' });
-    expect(windowsStore.backend.displayName).toBe('Windows Credential Manager');
-    await expect(windowsStore.preflight()).rejects.toMatchObject({
-      code: 'backend-unavailable',
-    });
+    expect(createCredentialStore({ platform: 'darwin' })).toBeInstanceOf(NativeCredentialStore);
+    expect(createCredentialStore({ platform: 'win32' })).toBeInstanceOf(NativeCredentialStore);
+    expect(createCredentialStore({ platform: 'freebsd' }).backend.id).toBe('unsupported-freebsd');
   });
 });

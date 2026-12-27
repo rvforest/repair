@@ -1,7 +1,7 @@
 import { Command } from 'commander';
 import { EventEmitter } from 'events';
 import { describe, expect, it, vi } from 'vitest';
-import { CredentialResolverLike, CredentialStore, REMOTE_PROVIDERS } from '../credentials';
+import { CredentialResolverLike, CredentialStore, NativeCredentialStore, REMOTE_PROVIDERS } from '../credentials';
 import { promptMasked, registerAuthCommands, removeCredential, setCredential, showCredentialStatus } from './index';
 
 const testBackend = {
@@ -101,6 +101,7 @@ describe('auth commands', () => {
       stdout: outputBuffer().stream,
     });
     expect(promptConfirm).not.toHaveBeenCalled();
+    expect(store.exists).not.toHaveBeenCalled();
     expect(store.set).toHaveBeenCalledWith('google', 'new-secret');
   });
 
@@ -218,6 +219,26 @@ describe('auth commands', () => {
     await vi.waitFor(() => expect(status).toHaveBeenCalledTimes(REMOTE_PROVIDERS.length));
     for (const resolve of pending) resolve({ source: 'missing', errorCode: 'missing' });
     await result;
+  });
+
+  it('checks native inventory sequentially to avoid simultaneous prompts', async () => {
+    let active = 0;
+    let maxActive = 0;
+    const status = vi.fn(async () => {
+      active++;
+      maxActive = Math.max(maxActive, active);
+      await new Promise((resolve) => setTimeout(resolve, 1));
+      active--;
+      return { source: 'missing' as const };
+    });
+    await showCredentialStatus(undefined, {
+      configManager: { load: vi.fn().mockResolvedValue({ provider: 'openai' }) },
+      store: new NativeCredentialStore('darwin'),
+      resolver: { status } as unknown as CredentialResolverLike,
+      stdout: outputBuffer().stream,
+    });
+    expect(status).toHaveBeenCalledTimes(REMOTE_PROVIDERS.length);
+    expect(maxActive).toBe(1);
   });
 
   it('warns after storing a credential for a provider that is not active', async () => {

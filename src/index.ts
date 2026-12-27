@@ -208,7 +208,7 @@ export async function main(options: MainOptions = {}, dependencies: MainDependen
         output.error(formatter.formatInfo('Set REPAIR_MODEL to a valid provider model, or check the provider model catalog'));
       } else if (isAuthenticationError(error)) {
         output.error('\n' + formatter.formatInfo('Check your API key configuration'));
-        output.error(formatter.formatInfo('Run repair auth set on Linux/WSL, or set REPAIR_API_KEY'));
+        output.error(formatter.formatInfo('Run repair auth set, or set REPAIR_API_KEY'));
       }
 
       if (error.message.includes('rate limit')) {

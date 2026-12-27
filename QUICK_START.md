@@ -43,12 +43,17 @@ repair auth status
 The prompt is masked and the entry is stored as `repair/openai`. repAIr does not
 install or initialize `pass`, GPG, or pinentry.
 `repair auth status` inventories every remote provider and marks the active
-provider. It checks stored-entry metadata without decrypting credentials or
+provider. On Linux, it checks stored-entry metadata without decrypting credentials or
 invoking pinentry. Use `repair auth status <provider>` to inspect only one
 provider. Because `REPAIR_API_KEY` is not provider-scoped, inventory output
 associates it only with the active provider.
 
-For CI, headless systems, macOS, Windows, or Linux systems without `pass`, use
+On macOS and Windows, use `repair auth set openai` to save the credential in
+Keychain or Credential Manager. Native store status checks may request access.
+On Windows, run the interactive setup in Windows Terminal or PowerShell; Git Bash
+MinTTY may not provide the terminal features required for masked input.
+
+For CI, headless systems, or Linux systems without `pass`, use
 an environment variable instead:
 
 ### OpenAI (GPT-4)

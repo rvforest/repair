@@ -70,6 +70,74 @@ export interface CredentialStoreFactoryOptions {
   passOptions?: PassCredentialStoreOptions;
 }
 
+export class NativeCredentialStore implements CredentialStore {
+  readonly backend: CredentialBackend;
+
+  constructor(platform: 'darwin' | 'win32') {
+    this.backend = platform === 'darwin'
+      ? { id: 'keychain', displayName: 'macOS Keychain' }
+      : { id: 'credential-manager', displayName: 'Windows Credential Manager' };
+  }
+
+  private async entry(provider: LLMProvider) {
+    const account = validateRemoteProvider(provider);
+    try {
+      const { AsyncEntry } = await import('@napi-rs/keyring');
+      return new AsyncEntry('repair', account);
+    } catch {
+      throw new CredentialError('backend-unavailable', 'Native credential storage is unavailable.', this.backend);
+    }
+  }
+
+  async preflight(): Promise<void> {
+    // Loading the native binding is the only non-interactive preflight available.
+    // Store access is checked by each operation, which may prompt the user.
+    await this.entry(REMOTE_PROVIDERS[0]);
+  }
+
+  async get(provider: LLMProvider): Promise<string | null> {
+    const entry = await this.entry(provider);
+    try { return await entry.getPassword(); }
+    catch (error) { throw classifyNativeFailure(error, this.backend); }
+  }
+
+  async exists(provider: LLMProvider): Promise<boolean> {
+    const value = await this.get(provider);
+    return value !== null && value.length > 0;
+  }
+
+  async set(provider: LLMProvider, value: string): Promise<void> {
+    const entry = await this.entry(provider);
+    try { await entry.setPassword(value); }
+    catch (error) { throw classifyNativeFailure(error, this.backend); }
+  }
+
+  async remove(provider: LLMProvider): Promise<boolean> {
+    const entry = await this.entry(provider);
+    try { return await entry.deleteCredential(); }
+    catch (error) { throw classifyNativeFailure(error, this.backend); }
+  }
+}
+
+function classifyNativeFailure(error: unknown, backend: CredentialBackend): CredentialError {
+  // Do not include the native error in output: it may contain sensitive data.
+  const code = typeof error === 'object' && error !== null && 'code' in error ? error.code : undefined;
+  if (code === 'Cancelled') {
+    return new CredentialError('cancelled', 'Native credential access was cancelled.', backend);
+  }
+  if (code === 'NoStorageAccess') {
+    return new CredentialError('backend-unavailable', 'Native credential storage is locked or unavailable.', backend);
+  }
+  const message = error instanceof Error ? error.message : '';
+  if (/user cancel(?:led|ed)|operation (?:was )?cancel(?:led|ed)|(?<![\w-])-128(?!\d)/i.test(message)) {
+    return new CredentialError('cancelled', 'Native credential access was cancelled.', backend);
+  }
+  if (/locked|interaction is not allowed|no storage access/i.test(message)) {
+    return new CredentialError('backend-unavailable', 'Native credential storage is locked or unavailable.', backend);
+  }
+  return new CredentialError('backend-failure', 'Native credential storage failed.', backend);
+}
+
 export function validateRemoteProvider(provider: string): RemoteLLMProvider {
   if (!REMOTE_PROVIDERS.includes(provider as RemoteLLMProvider)) {
     throw new Error(`Invalid remote provider: ${provider}. Valid providers are: ${REMOTE_PROVIDERS.join(', ')}`);
@@ -427,8 +495,7 @@ class UnsupportedCredentialStore implements CredentialStore {
   readonly backend: CredentialBackend;
 
   constructor(platform: NodeJS.Platform) {
-    const platformName =
-      platform === 'darwin' ? 'macOS Keychain' : platform === 'win32' ? 'Windows Credential Manager' : platform;
+    const platformName = platform;
     this.backend = {
       id: `unsupported-${platform}`,
       displayName: platformName,
@@ -467,6 +534,7 @@ class UnsupportedCredentialStore implements CredentialStore {
 
 export function createCredentialStore(options: CredentialStoreFactoryOptions = {}): CredentialStore {
   const platform = options.platform || process.platform;
+  if (platform === 'darwin' || platform === 'win32') return new NativeCredentialStore(platform);
   if (platform === 'linux') {
     return new PassCredentialStore({
       ...options.passOptions,

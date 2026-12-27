@@ -9,7 +9,7 @@ A CLI tool that uses Large Language Models to explain terminal errors and sugges
 - **Shell Hook Setup**: Generates Bash and Zsh integration with `repair init <shell>`
 - **Multiple LLM Providers**: Support for OpenAI, Anthropic (Claude), Google (Gemini), OpenRouter, and local models
 - **Privacy-Focused**: Automatic secret detection and redaction before sending data to LLMs
-- **Secure Credentials on Linux/WSL**: Stores provider credentials in your existing `pass` password store
+- **Secure Credentials**: Stores provider credentials in `pass`, macOS Keychain, or Windows Credential Manager
 - **Response Caching**: Reduces API costs by caching responses for 24 hours
 - **Beautiful Output**: Formatted, colorized output with clear explanations, direct fixes, and targeted debug steps
 
@@ -42,7 +42,7 @@ npm link
 
    ```bash
    export REPAIR_PROVIDER=openai  # or anthropic, google, openrouter, local
-   repair auth set openai         # masked prompt; Linux/WSL with initialized pass
+   repair auth set openai         # masked prompt; uses the platform credential store
    ```
 
    For CI, headless systems, or unsupported platforms, use:
@@ -79,7 +79,7 @@ repAIr can be configured via environment variables or a config file at `~/.confi
 
 ### Environment Variables
 
-- `REPAIR_API_KEY` - API key override for CI/non-interactive use; takes precedence over `pass`
+- `REPAIR_API_KEY` - API key override for CI/non-interactive use; takes precedence over the secure store
 - `REPAIR_PROVIDER` - LLM provider to use (default: `openai`)
   - Options: `openai`, `anthropic`, `google`, `openrouter`, `local`
 - `REPAIR_MODEL` - Specific model to use (required for local models; hosted providers have defaults)
@@ -127,12 +127,13 @@ repair auth set openai
 repair auth status
 ```
 
-repAIr stores entries as `repair/<provider>`. It does not install or initialize
-`pass`, GPG, pinentry, or keys. Environment variables remain the supported path
-for CI, macOS, Windows, and systems without an initialized `pass` store.
-Credential orchestration is backend-neutral: Linux/WSL currently selects
-`pass`, while planned macOS Keychain and Windows Credential Manager adapters
-can be added through the platform store factory.
+On Linux/WSL, repAIr stores entries as `repair/<provider>`. In native stores,
+it uses service `repair` and the provider as the account. It does not install or initialize
+`pass`, GPG, pinentry, or keys. On macOS and Windows, `repair auth set` uses Keychain and Credential Manager,
+respectively. Environment variables remain an option for CI and systems without
+an available secure store. Native store status checks may request access to stored credentials.
+On Windows, run interactive setup in Windows Terminal or PowerShell; Git Bash
+MinTTY may not provide the terminal features required for masked input.
 
 ### OpenAI
 
@@ -239,7 +240,7 @@ The local provider does not require a credential. Empty or whitespace-only
 Plaintext `apiKey` values in `~/.config/repair/config.json` are no longer
 supported. To migrate:
 
-1. Run `repair auth set <provider>` on Linux/WSL, or configure `REPAIR_API_KEY`.
+1. Run `repair auth set <provider>` or configure `REPAIR_API_KEY`.
 2. Remove the `apiKey` property from the JSON file.
 
 repAIr never migrates or displays the legacy plaintext value automatically.
