@@ -1,5 +1,6 @@
 import { Command } from 'commander';
 import * as readline from 'readline';
+import { isMintty, promptMintty } from './mintty';
 import { ConfigManager } from '../config';
 import {
   CredentialStatus,
@@ -203,6 +204,7 @@ export async function promptMasked(message: string, dependencies: MaskedPromptDe
     });
 
   if (!stdin.isTTY || !stdout.isTTY || !stdin.setRawMode) {
+    if (!dependencies.stdin && !dependencies.stdout && isMintty()) return promptMintty(message, true);
     throw new Error('Credential input requires an interactive terminal.');
   }
 
@@ -293,6 +295,10 @@ export async function promptMasked(message: string, dependencies: MaskedPromptDe
 
 export async function promptConfirmation(message: string): Promise<boolean> {
   if (!process.stdin.isTTY || !process.stdout.isTTY) {
+    if (isMintty()) {
+      const answer = (await promptMintty(message, false)).trim().toLowerCase();
+      return answer === 'y' || answer === 'yes';
+    }
     throw new Error('Overwrite confirmation requires an interactive terminal; use --force.');
   }
   const reader = readline.createInterface({
