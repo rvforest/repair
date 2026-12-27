@@ -1,0 +1,14 @@
+# yaml-language-server: $schema=https://promptfoo.dev/config-schema.json
+description: Repair terminal error analysis
+sharing: false
+
+# The provider builds Repair's production prompt from the fixture request.
+prompts:
+  - id: 'Captured command: {{ request.command }}'
+    label: Repair analysis
+providers:
+  - id: file://provider.cjs
+    config:
+      maxRetries: 0
+
+tests: file://cases.yaml

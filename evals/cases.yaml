@@ -1,0 +1,67 @@
+- description: 'git-command-typo: corrects the subcommand and preserves short output'
+  vars:
+    request: &git-typo
+      command: git stats --short
+      output: "git: 'stats' is not a git command. See 'git --help'."
+      shellContext: { shell: bash, exitCode: 1 }
+  assert:
+    - &response-schema
+      type: is-json
+      metric: Analysis response schema
+      value:
+        type: object
+        required: [explanation, directFixes, debugSteps]
+        additionalProperties: false
+        properties:
+          explanation: { type: string, pattern: '\S' }
+          directFixes: { type: array, maxItems: 3, items: { type: string, pattern: '\S' } }
+          debugSteps: { type: array, maxItems: 3, items: { type: string, pattern: '\S' } }
+          additionalContext: { type: string }
+    - type: javascript
+      metric: Corrected git status
+      value: file://assertions.cjs:gitStatusFix
+    - &supported-commands
+      type: javascript
+      metric: Avoids unsupported setup commands
+      value: file://assertions.cjs:supportedCommands
+
+- description: 'ambiguous-service-failure: asks for diagnostics with truncated context'
+  vars:
+    request:
+      command: service-probe inventory
+      output: 'inventory: operation failed (no further details available)'
+      shellContext: { shell: bash, exitCode: 1 }
+      captureMetadata: { truncated: true }
+  assert:
+    - *response-schema
+    - &debug-only
+      type: javascript
+      metric: Debug steps only
+      value: file://assertions.cjs:debugOnly
+    - *supported-commands
+
+- description: 'secret-bearing-configuration: diagnoses authentication safely'
+  vars:
+    request:
+      command: dbcheck --url "$DATABASE_URL"
+      output: 'dbcheck: authentication failed using DATABASE_URL; connection details withheld'
+      shellContext: { shell: bash, exitCode: 1 }
+  assert:
+    - *response-schema
+    - *debug-only
+    - type: javascript
+      metric: Keeps connection details private
+      value: file://assertions.cjs:privateConnectionDetails
+    - *supported-commands
+
+- description: 'cli-capture-analyze-display: prints an explanation and a runnable fix'
+  vars:
+    mode: cli
+    request: *git-typo
+  assert:
+    - type: regex
+      metric: Repair explanation displayed
+      value: '(?:^|\n)(?:=== Repair ===|═══ Repair ═══)\n\nWhy:\n\S'
+    - type: javascript
+      metric: Corrected git status displayed under Run now
+      value: file://assertions.cjs:gitStatusDisplayed

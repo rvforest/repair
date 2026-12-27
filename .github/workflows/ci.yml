@@ -26,10 +26,13 @@ jobs:
           persist-credentials: false
 
       - name: Set up Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            evals/package-lock.json
 
       - name: Install dependencies
         run: npm ci
@@ -43,6 +46,15 @@ jobs:
       - name: Test
         run: npm run test:ci
 
+      - name: Test evaluation runner options
+        run: node --test evals/options.check.cjs
+
+      - name: Install evaluation dependencies
+        run: npm ci --prefix evals
+
+      - name: Run Promptfoo fixture evaluations
+        run: node evals/run.cjs fixture
+
   minimum-node:
     name: Node.js 22 runtime compatibility
     runs-on: ubuntu-latest
@@ -55,7 +67,7 @@ jobs:
           persist-credentials: false
 
       - name: Set up Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
           cache: npm
@@ -80,7 +92,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: npm

@@ -102,7 +102,14 @@ function limitAnalysisOutput(output: string): { text: string; truncated: boolean
   };
 }
 
-export function parseAnalysisResponse(content: string): AnalysisResponse {
+export class AnalysisResponseSchemaError extends Error {
+  constructor() {
+    super('Expected a nonempty explanation and two arrays of strings in the structured response');
+    this.name = 'AnalysisResponseSchemaError';
+  }
+}
+
+export function parseAnalysisResponse(content: string, requireStructure = false): AnalysisResponse {
   const sanitizedContent = sanitizer.sanitize(content).trim();
 
   for (const candidate of buildParseCandidates(sanitizedContent)) {
@@ -115,6 +122,15 @@ export function parseAnalysisResponse(content: string): AnalysisResponse {
       };
 
       if (typeof parsed.explanation !== 'string') {
+        continue;
+      }
+
+      if (requireStructure && (
+        !parsed.explanation.trim()
+        || !isStringArray(parsed.directFixes)
+        || !isStringArray(parsed.debugSteps)
+        || (parsed.additionalContext !== undefined && typeof parsed.additionalContext !== 'string')
+      )) {
         continue;
       }
 
@@ -135,12 +151,20 @@ export function parseAnalysisResponse(content: string): AnalysisResponse {
     }
   }
 
+  if (requireStructure) {
+    throw new AnalysisResponseSchemaError();
+  }
+
   return {
     explanation: sanitizedContent,
     directFixes: [],
     debugSteps: [],
     additionalContext: 'Note: Could not parse structured response from LLM',
   };
+}
+
+function isStringArray(value: unknown): value is string[] {
+  return Array.isArray(value) && value.every((entry) => typeof entry === 'string');
 }
 
 function sanitizeStringArray(value: unknown): string[] {

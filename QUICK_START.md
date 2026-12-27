@@ -50,6 +50,8 @@ associates it only with the active provider.
 
 On macOS and Windows, use `repair auth set openai` to save the credential in
 Keychain or Credential Manager. Native store status checks may request access.
+On Windows, run the interactive setup in Windows Terminal or PowerShell; Git Bash
+MinTTY may not provide the terminal features required for masked input.
 
 For CI, headless systems, or Linux systems without `pass`, use
 an environment variable instead:
@@ -86,9 +88,11 @@ export REPAIR_API_KEY=sk-or-your-openrouter-key-here
 
 ```bash
 export REPAIR_PROVIDER=local
-export REPAIR_MODEL=llama2
+export REPAIR_MODEL=your-installed-model
 export REPAIR_LOCAL_URL=http://localhost:11434/v1
 ```
+
+Set the model to one installed on your local server. To use Llama 2, set `REPAIR_MODEL=llama2`.
 
 Optional hardening flags:
 

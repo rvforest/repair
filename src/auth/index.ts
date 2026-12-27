@@ -7,6 +7,7 @@ import {
   CredentialResolver,
   CredentialResolverLike,
   CredentialStore,
+  NativeCredentialStore,
   REMOTE_PROVIDERS,
   createCredentialStore,
   validateRemoteProvider,
@@ -110,14 +111,15 @@ export async function showCredentialStatus(
   const output = dependencies.stdout || process.stdout;
   if (!providerArgument) {
     const activeProvider = await loadConfiguredProvider(dependencies);
-    const statuses = await Promise.all(
-      REMOTE_PROVIDERS.map(async (provider) => ({
-        provider,
-        status: await resolver.status(provider, {
-          includeEnvironment: provider === activeProvider,
-        }),
-      })),
-    );
+    const check = async (provider: RemoteLLMProvider) => ({
+      provider,
+      status: await resolver.status(provider, { includeEnvironment: provider === activeProvider }),
+    });
+    // Native keychains can prompt, so avoid showing several prompts at once.
+    const statuses = store instanceof NativeCredentialStore
+      ? await REMOTE_PROVIDERS.reduce(async (pending, provider) => [...await pending, await check(provider)],
+          Promise.resolve([] as Array<{ provider: RemoteLLMProvider; status: CredentialStatus }>))
+      : await Promise.all(REMOTE_PROVIDERS.map(check));
     output.write(formatCredentialInventory(activeProvider, statuses, store));
     return;
   }

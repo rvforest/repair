@@ -82,7 +82,7 @@ repAIr can be configured via environment variables or a config file at `~/.confi
 - `REPAIR_API_KEY` - API key override for CI/non-interactive use; takes precedence over the secure store
 - `REPAIR_PROVIDER` - LLM provider to use (default: `openai`)
   - Options: `openai`, `anthropic`, `google`, `openrouter`, `local`
-- `REPAIR_MODEL` - Specific model to use (optional, uses provider defaults)
+- `REPAIR_MODEL` - Specific model to use (required for local models; hosted providers have defaults)
 - `REPAIR_LOCAL_URL` - Base URL for local model API (default: `http://localhost:11434/v1`)
 - `REPAIR_INCLUDE_CWD` - Include sanitized cwd in outbound requests when explicitly set to `true`
 - `REPAIR_MAX_CAPTURE_BYTES` - Maximum bytes ingested from shell capture stdin (default: `65536`)
@@ -127,7 +127,8 @@ repair auth set openai
 repair auth status
 ```
 
-repAIr stores entries as `repair/<provider>`. It does not install or initialize
+On Linux/WSL, repAIr stores entries as `repair/<provider>`. In native stores,
+it uses service `repair` and the provider as the account. It does not install or initialize
 `pass`, GPG, pinentry, or keys. On macOS and Windows, `repair auth set` uses Keychain and Credential Manager,
 respectively. Environment variables remain an option for CI and systems without
 an available secure store. Native store status checks may request access to stored credentials.
@@ -137,50 +138,50 @@ an available secure store. Native store status checks may request access to stor
 ```bash
 export REPAIR_PROVIDER=openai
 export REPAIR_API_KEY=sk-...
-export REPAIR_MODEL=gpt-5.4-mini  # optional
+export REPAIR_MODEL=gpt-6-luna  # optional
 ```
 
-Default model: `gpt-5.4-mini`
+Default model: `gpt-6-luna`
 
 ### Anthropic (Claude)
 
 ```bash
 export REPAIR_PROVIDER=anthropic
 export REPAIR_API_KEY=sk-ant-...
-export REPAIR_MODEL=claude-haiku-4-5-20251001  # optional
+export REPAIR_MODEL=claude-haiku-5-5  # optional
 ```
 
-Default model: `claude-haiku-4-5-20251001`
+Default model: `claude-haiku-5-5`
 
 ### Google (Gemini)
 
 ```bash
 export REPAIR_PROVIDER=google
 export REPAIR_API_KEY=AIza...
-export REPAIR_MODEL=gemini-2.5-flash-lite  # optional
+export REPAIR_MODEL=gemini-helium  # optional
 ```
 
-Default model: `gemini-2.5-flash-lite`
+Default model: `gemini-helium`
 
 ### OpenRouter
 
 ```bash
 export REPAIR_PROVIDER=openrouter
 export REPAIR_API_KEY=sk-or-...
-export REPAIR_MODEL=anthropic/claude-haiku-4.5  # optional
+export REPAIR_MODEL=openai/gpt-6-luna  # optional
 ```
 
-Default model: `anthropic/claude-haiku-4.5`
+Default model: `openai/gpt-6-luna`
 
 ### Local Models (Ollama, LM Studio)
 
 ```bash
 export REPAIR_PROVIDER=local
-export REPAIR_MODEL=llama2
+export REPAIR_MODEL=your-installed-model
 export REPAIR_LOCAL_URL=http://localhost:11434/v1
 ```
 
-Note: Local models require an OpenAI-compatible API endpoint.
+Choose a model installed on your local server. There is no local model default; to continue using Llama 2, set `REPAIR_MODEL=llama2`. Local models require an OpenAI-compatible API endpoint. You can also set `model` in the config file.
 
 ## CLI Options
 
@@ -416,6 +417,32 @@ npm run build
 ```bash
 npm test
 ```
+
+### Promptfoo evaluations
+
+The pinned Promptfoo version supports Node.js `^22.22.2`, `^24.15.0`, or `>=26`. CI uses Node 24. Install the app and evaluation dependencies, then run the same credential-free check as pull-request CI.
+
+```bash
+npm ci
+npm ci --prefix evals
+npm run test:evals
+```
+
+The fixture run validates the Promptfoo config and runs all cases through Repair's provider code against a local HTTP fixture server. The cases check analysis of a Git typo, an ambiguous failure, and a database authentication error, plus the CLI's capture-to-display path. Fixture commands are passed as text and never executed.
+
+Use `npm run test:live` to evaluate a real model before shipping prompt or provider changes. Select `openai` (the default), `anthropic`, `google`, `openrouter`, or `local` with `REPAIR_PROVIDER`. Set `REPAIR_MODEL` to override the provider default. Inject `REPAIR_API_KEY` through your secret manager for remote providers. The local provider requires a model name and an OpenAI-compatible server, with `REPAIR_LOCAL_URL` defaulting to `http://localhost:11434/v1`.
+
+```bash
+REPAIR_PROVIDER=openai npm run test:live
+REPAIR_PROVIDER=local REPAIR_MODEL=your-local-model npm run test:live
+npm run test:live -- --filter-pattern git-command-typo --output /tmp/repair-eval.json
+```
+
+Promptfoo requires every case to pass. Each case sends one request at most, with a 20-second timeout, a 64 KiB response limit, and a requested cap of 1,000 completion tokens. By default, runs use temporary storage, bypass the response caches, and disable result sharing. Use `--output` to save detailed results locally, including model responses and reported token usage when available.
+
+To compare local live runs, run `npm run test:live -- --save` twice, then open `./evals/node_modules/.bin/promptfoo view` and select both runs for comparison. Saved runs include failed checks and may retain sensitive model responses on disk. Use the same `PROMPTFOO_CONFIG_DIR` for both commands if you override it. Put `--save` first, before any Promptfoo options; it can be combined with `--output` but not `--no-write`. Fixture runs and CI reject `--save`.
+
+Add synthetic requests and expected behaviors to [evals/cases.yaml](evals/cases.yaml), then add the corresponding response to [evals/fixtures.cjs](evals/fixtures.cjs). Prefer schema checks and assertions about commands, flags, or remediation lanes over exact prose. Run the fixture suite first, then check the affected cases against the intended model.
 
 ### Linting
 

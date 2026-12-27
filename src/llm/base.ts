@@ -1,7 +1,48 @@
+import fetch, { FetchError, RequestInit, Response } from 'node-fetch';
 import { AnalysisRequest, AnalysisResponse } from '../types';
 import { TerminalSanitizer } from '../security';
 
 const MAX_PROVIDER_ERROR_DETAIL_CHARS = 500;
+export const MAX_ANALYSIS_COMPLETION_TOKENS = 1000;
+
+export interface TokenUsage {
+  inputTokens?: number;
+  outputTokens?: number;
+  totalTokens?: number;
+}
+
+export interface AnalysisOptions {
+  signal?: AbortSignal;
+  maxResponseBytes?: number;
+  requireStructuredResponse?: boolean;
+  beforeRequest?: () => void;
+  onUsage?: (usage: TokenUsage) => void;
+}
+
+export interface ChatCompletionUsage {
+  prompt_tokens?: number;
+  completion_tokens?: number;
+  total_tokens?: number;
+}
+
+export function reportTokenUsage(
+  options: AnalysisOptions | undefined,
+  input?: number,
+  output?: number,
+  total?: number,
+): void {
+  const inputTokens = tokenCount(input);
+  const outputTokens = tokenCount(output);
+  const totalTokens = tokenCount(total)
+    ?? (inputTokens !== undefined && outputTokens !== undefined ? inputTokens + outputTokens : undefined);
+  if (inputTokens !== undefined || outputTokens !== undefined || totalTokens !== undefined) {
+    options?.onUsage?.({ inputTokens, outputTokens, totalTokens });
+  }
+}
+
+function tokenCount(value?: number): number | undefined {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 ? value : undefined;
+}
 
 export type ProviderErrorKind = 'authentication' | 'invalid-model' | 'rate-limit' | 'unknown';
 
@@ -23,6 +64,7 @@ export class ProviderHttpError extends Error {
 }
 
 export abstract class LLMProvider {
+  protected abstract readonly defaultModel: string;
   protected apiKey: string;
   protected model?: string;
   protected baseURL?: string;
@@ -33,7 +75,23 @@ export abstract class LLMProvider {
     this.baseURL = baseURL;
   }
 
-  abstract analyze(request: AnalysisRequest): Promise<AnalysisResponse>;
+  get modelName(): string {
+    return this.model || this.defaultModel;
+  }
+
+  abstract analyze(request: AnalysisRequest, options?: AnalysisOptions): Promise<AnalysisResponse>;
+
+  protected request(url: string, init: RequestInit, options?: AnalysisOptions): Promise<Response> {
+    options?.beforeRequest?.();
+    return fetch(url, {
+      ...init,
+      ...(options?.signal && { signal: options.signal }),
+      ...(options?.maxResponseBytes !== undefined && {
+        size: options.maxResponseBytes,
+        redirect: 'error',
+      }),
+    });
+  }
 
   protected resolveBaseURL(defaultURL: string, allowLocalHttp: boolean = false): string {
     const candidate = this.baseURL || defaultURL;
@@ -81,7 +139,8 @@ export function classifyProviderError(status: number, detail?: string): Provider
 export async function readProviderErrorDetail(response: { text(): Promise<string> }): Promise<string | undefined> {
   try {
     return sanitizeProviderErrorDetail(extractProviderErrorMessage(await response.text()));
-  } catch {
+  } catch (error) {
+    if (error instanceof FetchError && error.type === 'max-size') throw error;
     return undefined;
   }
 }

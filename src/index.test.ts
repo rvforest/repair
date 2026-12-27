@@ -18,6 +18,22 @@ describe('main shell-session flow', () => {
     process.env = { ...originalEnv };
   });
 
+  it('requires a local model before using a cached response', async () => {
+    const cacheFactory = vi.fn();
+    const error = vi.fn();
+    await expect(main({}, {
+      sessionStore: {
+        read: vi.fn().mockResolvedValue({ command: 'bad', output: 'error', truncated: false, redactionsApplied: 0 }),
+        toAnalysisRequest: vi.fn(),
+      } as unknown as MainDependencies['sessionStore'],
+      configManager: { load: vi.fn().mockResolvedValue({ provider: 'local', cacheEnabled: true }), validate: vi.fn() },
+      cacheFactory,
+      output: { log: vi.fn(), error },
+    })).rejects.toThrow('REPAIR_MODEL=llama2');
+    expect(error).toHaveBeenCalled();
+    expect(cacheFactory).not.toHaveBeenCalled();
+  });
+
   it('shows shell integration guidance when no integration is configured', async () => {
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const missingSessionError = {
@@ -400,6 +416,7 @@ describe('main shell-session flow', () => {
           configManager: {
             load: vi.fn().mockResolvedValue({
               provider: 'local',
+              model: 'fixture-model',
               cacheEnabled: false,
               confirmBeforeSend: false,
             }),

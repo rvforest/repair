@@ -90,30 +90,45 @@ export class NativeCredentialStore implements CredentialStore {
   }
 
   async preflight(): Promise<void> {
+    // Loading the native binding is the only non-interactive preflight available.
+    // Store access is checked by each operation, which may prompt the user.
     await this.entry(REMOTE_PROVIDERS[0]);
   }
 
   async get(provider: LLMProvider): Promise<string | null> {
     const entry = await this.entry(provider);
     try { return await entry.getPassword(); }
-    catch { throw new CredentialError('backend-failure', 'Could not read native credential storage.', this.backend); }
+    catch (error) { throw classifyNativeFailure(error, this.backend); }
   }
 
   async exists(provider: LLMProvider): Promise<boolean> {
-    return (await this.get(provider)) !== null;
+    const value = await this.get(provider);
+    return value !== null && value.length > 0;
   }
 
   async set(provider: LLMProvider, value: string): Promise<void> {
     const entry = await this.entry(provider);
     try { await entry.setPassword(value); }
-    catch { throw new CredentialError('backend-failure', 'Could not write native credential storage.', this.backend); }
+    catch (error) { throw classifyNativeFailure(error, this.backend); }
   }
 
   async remove(provider: LLMProvider): Promise<boolean> {
     const entry = await this.entry(provider);
     try { return await entry.deleteCredential(); }
-    catch { throw new CredentialError('backend-failure', 'Could not remove native credential.', this.backend); }
+    catch (error) { throw classifyNativeFailure(error, this.backend); }
   }
+}
+
+function classifyNativeFailure(error: unknown, backend: CredentialBackend): CredentialError {
+  // Do not include the native error in output: it may contain sensitive data.
+  const message = error instanceof Error ? error.message : '';
+  if (/user cancel(?:led|ed)|operation (?:was )?cancel(?:led|ed)|-128\b/i.test(message)) {
+    return new CredentialError('cancelled', 'Native credential access was cancelled.', backend);
+  }
+  if (/locked|interaction is not allowed|no storage access/i.test(message)) {
+    return new CredentialError('backend-unavailable', 'Native credential storage is locked or unavailable.', backend);
+  }
+  return new CredentialError('backend-failure', 'Native credential storage failed.', backend);
 }
 
 export function validateRemoteProvider(provider: string): RemoteLLMProvider {
@@ -529,7 +544,7 @@ export class CredentialResolver implements CredentialResolverLike {
     private readonly env: NodeJS.ProcessEnv = process.env,
   ) {}
 
-  async resolve(provider: LLMProvider): Promise<ResolvedCredential | null> {
+  async resolve(provider: LLMProvider, options: { environmentOnly?: boolean } = {}): Promise<ResolvedCredential | null> {
     if (provider === 'local') {
       return null;
     }
@@ -537,6 +552,10 @@ export class CredentialResolver implements CredentialResolverLike {
     const envValue = this.env.REPAIR_API_KEY;
     if (envValue && envValue.trim()) {
       return { source: 'env', value: envValue };
+    }
+
+    if (options.environmentOnly) {
+      throw new CredentialError('missing', 'Set REPAIR_API_KEY for non-interactive use.');
     }
 
     try {

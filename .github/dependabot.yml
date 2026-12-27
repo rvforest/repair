@@ -4,7 +4,9 @@
 version: 2
 updates:
   - package-ecosystem: npm
-    directory: /
+    directories:
+      - /
+      - /evals
     schedule:
       interval: monthly
     cooldown:
