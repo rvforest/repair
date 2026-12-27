@@ -101,6 +101,7 @@ describe('auth commands', () => {
       stdout: outputBuffer().stream,
     });
     expect(promptConfirm).not.toHaveBeenCalled();
+    expect(store.exists).not.toHaveBeenCalled();
     expect(store.set).toHaveBeenCalledWith('google', 'new-secret');
   });
 

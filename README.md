@@ -132,6 +132,8 @@ it uses service `repair` and the provider as the account. It does not install or
 `pass`, GPG, pinentry, or keys. On macOS and Windows, `repair auth set` uses Keychain and Credential Manager,
 respectively. Environment variables remain an option for CI and systems without
 an available secure store. Native store status checks may request access to stored credentials.
+On Windows, run interactive setup in Windows Terminal or PowerShell; Git Bash
+MinTTY may not provide the terminal features required for masked input.
 
 ### OpenAI
 

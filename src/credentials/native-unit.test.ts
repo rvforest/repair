@@ -17,6 +17,18 @@ describe('native credential error handling', () => {
     expect(await new NativeCredentialStore('darwin').exists('openai')).toBe(false);
   });
   it.each([
+    ['NoStorageAccess', 'backend-unavailable'],
+    ['Cancelled', 'cancelled'],
+    ['PlatformFailure', 'backend-failure'],
+  ])('classifies native error code %s', async (code, expected) => {
+    mocks.get.mockRejectedValue(Object.assign(new Error('opaque failure'), { code }));
+    await expect(new NativeCredentialStore('darwin').get('openai')).rejects.toMatchObject({ code: expected });
+  });
+  it('does not interpret a longer hyphenated code as cancellation', async () => {
+    mocks.get.mockRejectedValue(new Error('failure code-128'));
+    await expect(new NativeCredentialStore('darwin').get('openai')).rejects.toMatchObject({ code: 'backend-failure' });
+  });
+  it.each([
     ['User canceled the operation', 'cancelled'],
     ['Keychain is locked', 'backend-unavailable'],
     ['unexpected failure with secret-value', 'backend-failure'],

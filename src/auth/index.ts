@@ -77,13 +77,11 @@ export async function setCredential(
   const output = dependencies.stdout || process.stdout;
   await store.preflight();
 
-  if (await store.exists(provider)) {
-    if (!force) {
-      const confirm = dependencies.promptConfirm || promptConfirmation;
-      if (!(await confirm(`Credential for ${provider} exists. Replace it? [y/N] `))) {
-        output.write('Credential was not changed.\n');
-        return;
-      }
+  if (!force && await store.exists(provider)) {
+    const confirm = dependencies.promptConfirm || promptConfirmation;
+    if (!(await confirm(`Credential for ${provider} exists. Replace it? [y/N] `))) {
+      output.write('Credential was not changed.\n');
+      return;
     }
   }
 

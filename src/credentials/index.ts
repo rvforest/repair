@@ -121,8 +121,15 @@ export class NativeCredentialStore implements CredentialStore {
 
 function classifyNativeFailure(error: unknown, backend: CredentialBackend): CredentialError {
   // Do not include the native error in output: it may contain sensitive data.
+  const code = typeof error === 'object' && error !== null && 'code' in error ? error.code : undefined;
+  if (code === 'Cancelled') {
+    return new CredentialError('cancelled', 'Native credential access was cancelled.', backend);
+  }
+  if (code === 'NoStorageAccess') {
+    return new CredentialError('backend-unavailable', 'Native credential storage is locked or unavailable.', backend);
+  }
   const message = error instanceof Error ? error.message : '';
-  if (/user cancel(?:led|ed)|operation (?:was )?cancel(?:led|ed)|-128\b/i.test(message)) {
+  if (/user cancel(?:led|ed)|operation (?:was )?cancel(?:led|ed)|(?<![\w-])-128(?!\d)/i.test(message)) {
     return new CredentialError('cancelled', 'Native credential access was cancelled.', backend);
   }
   if (/locked|interaction is not allowed|no storage access/i.test(message)) {
@@ -488,8 +495,7 @@ class UnsupportedCredentialStore implements CredentialStore {
   readonly backend: CredentialBackend;
 
   constructor(platform: NodeJS.Platform) {
-    const platformName =
-      platform === 'darwin' ? 'macOS Keychain' : platform === 'win32' ? 'Windows Credential Manager' : platform;
+    const platformName = platform;
     this.backend = {
       id: `unsupported-${platform}`,
       displayName: platformName,
