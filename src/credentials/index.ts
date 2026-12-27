@@ -70,6 +70,52 @@ export interface CredentialStoreFactoryOptions {
   passOptions?: PassCredentialStoreOptions;
 }
 
+export class NativeCredentialStore implements CredentialStore {
+  readonly backend: CredentialBackend;
+
+  constructor(platform: 'darwin' | 'win32') {
+    this.backend = platform === 'darwin'
+      ? { id: 'keychain', displayName: 'macOS Keychain' }
+      : { id: 'credential-manager', displayName: 'Windows Credential Manager' };
+  }
+
+  private async entry(provider: LLMProvider) {
+    const account = validateRemoteProvider(provider);
+    try {
+      const { AsyncEntry } = await import('@napi-rs/keyring');
+      return new AsyncEntry('repair', account);
+    } catch {
+      throw new CredentialError('backend-unavailable', 'Native credential storage is unavailable.', this.backend);
+    }
+  }
+
+  async preflight(): Promise<void> {
+    await this.entry(REMOTE_PROVIDERS[0]);
+  }
+
+  async get(provider: LLMProvider): Promise<string | null> {
+    const entry = await this.entry(provider);
+    try { return await entry.getPassword(); }
+    catch { throw new CredentialError('backend-failure', 'Could not read native credential storage.', this.backend); }
+  }
+
+  async exists(provider: LLMProvider): Promise<boolean> {
+    return (await this.get(provider)) !== null;
+  }
+
+  async set(provider: LLMProvider, value: string): Promise<void> {
+    const entry = await this.entry(provider);
+    try { await entry.setPassword(value); }
+    catch { throw new CredentialError('backend-failure', 'Could not write native credential storage.', this.backend); }
+  }
+
+  async remove(provider: LLMProvider): Promise<boolean> {
+    const entry = await this.entry(provider);
+    try { return await entry.deleteCredential(); }
+    catch { throw new CredentialError('backend-failure', 'Could not remove native credential.', this.backend); }
+  }
+}
+
 export function validateRemoteProvider(provider: string): RemoteLLMProvider {
   if (!REMOTE_PROVIDERS.includes(provider as RemoteLLMProvider)) {
     throw new Error(`Invalid remote provider: ${provider}. Valid providers are: ${REMOTE_PROVIDERS.join(', ')}`);
@@ -467,6 +513,7 @@ class UnsupportedCredentialStore implements CredentialStore {
 
 export function createCredentialStore(options: CredentialStoreFactoryOptions = {}): CredentialStore {
   const platform = options.platform || process.platform;
+  if (platform === 'darwin' || platform === 'win32') return new NativeCredentialStore(platform);
   if (platform === 'linux') {
     return new PassCredentialStore({
       ...options.passOptions,

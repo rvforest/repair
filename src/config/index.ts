@@ -44,7 +44,7 @@ export class ConfigManager {
         if (options.requireApiKey !== false && Object.prototype.hasOwnProperty.call(fileConfig, 'apiKey')) {
           throw new Error(
             `Plaintext apiKey configuration is no longer supported in ${this.configPath}.\n` +
-              'Run repair auth set for interactive Linux/WSL use, or set REPAIR_API_KEY.\n' +
+              'Run repair auth set for interactive use, or set REPAIR_API_KEY.\n' +
               'Then remove the apiKey property from the config file.',
           );
         }
